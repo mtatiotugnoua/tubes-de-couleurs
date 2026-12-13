@@ -199,26 +199,59 @@ function loadProgress() {
                 : {};
         }
         catch (_) { _progressCache = {}; }
+        migrateLegacyProgress(_progressCache);
     }
     return _progressCache;
 }
 
+// Sauvegardes antérieures à la séparation par mode : étoiles et records
+// directement à la racine de l'objet. On les transfère dans le mode
+// qui était actif lors de la dernière partie.
+function migrateLegacyProgress(data) {
+    if (data.modes) {
+        for (const mode of ['baby', 'adventure', 'champion']) {
+            if (!data.modes[mode]) data.modes[mode] = { levels: {}, maxUnlocked: 0 };
+            if (!data.modes[mode].levels) data.modes[mode].levels = {};
+        }
+        return;
+    }
+    const mode = ['baby', 'adventure', 'champion'].includes(data.mode)
+        ? data.mode
+        : 'adventure';
+    const store = { levels: {}, maxUnlocked: data.maxUnlocked || 0 };
+    for (const key of Object.keys(data)) {
+        if (/^\d+$/.test(key)) store.levels[key] = data[key];
+    }
+    data.modes = { baby: { levels: {}, maxUnlocked: 0 }, adventure: { levels: {}, maxUnlocked: 0 }, champion: { levels: {}, maxUnlocked: 0 } };
+    data.modes[mode] = store;
+}
+
+function getModeStore() {
+    const data = loadProgress();
+    if (!data.modes) data.modes = {};
+    if (!data.modes[currentMode]) data.modes[currentMode] = { levels: {}, maxUnlocked: 0 };
+    if (!data.modes[currentMode].levels) data.modes[currentMode].levels = {};
+    return data.modes[currentMode];
+}
+
 function saveProgress(level, stars, moves) {
-    const data = loadProgress(); // utilise le cache en mémoire
-    const prev = data[level] || {};
-    data[level] = {
+    const store = getModeStore();
+    const prev  = store.levels[level] || {};
+    store.levels[level] = {
         stars: Math.max(prev.stars || 0, stars),
         best:  prev.best ? Math.min(prev.best, moves) : moves,
     };
-    data.maxUnlocked = Math.max(data.maxUnlocked || 0, level + 1);
-    data.mode   = currentMode;
-    data.muted  = muted;
-    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (_) { /* quota dépassé */ }
+    store.maxUnlocked = Math.max(store.maxUnlocked || 0, level + 1);
+    persistProgress();
+}
+
+function persistProgress() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(_progressCache)); } catch (_) { /* quota dépassé */ }
 }
 
 function getBestScore(level) {
-    const d = loadProgress();
-    return d[level] ? d[level].best : null;
+    const saved = getModeStore().levels[level];
+    return saved ? saved.best : null;
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -365,6 +398,7 @@ function canPour(from, to) {
     if (from === to) return false;
     const src = tubes[from], dst = tubes[to];
     if (src.length === 0)              return false;
+    if (isComplete(src))               return false;
     if (dst.length >= currentCapacity) return false;
     if (dst.length === 0)              return true;
     return src[src.length - 1] === dst[dst.length - 1];
@@ -397,10 +431,8 @@ function toggleMute() {
     muted = !muted;
     const btn = _el('muteBtn');
     if (btn) btn.textContent = muted ? '🔊 Son' : '🔇 Muet';
-    // persister dans le cache et localStorage
-    const data = loadProgress();
-    data.muted = muted;
-    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (_) { /* quota dépassé */ }
+    loadProgress().muted = muted;
+    persistProgress();
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -421,36 +453,64 @@ function hideDeadlockBanner() {
 }
 
 // ─────────────────────────────────────────────────────────────────
-//  INDICE (💡)
+//  INDICE (💡) — choisit le coup le plus utile, pas le premier venu
 // ─────────────────────────────────────────────────────────────────
-function showHint() {
-    if (isAnimating) return;
+function scoreMove(from, to) {
+    const src   = tubes[from], dst = tubes[to];
+    const top   = src[src.length - 1];
+    let run     = 0;
+    for (let i = src.length - 1; i >= 0 && src[i] === top; i--) run++;
+    const move  = Math.min(run, currentCapacity - dst.length);
+    let score   = 0;
+
+    // Compléter un tube : le meilleur coup possible
+    if (dst.length > 0 && dst.length + move === currentCapacity) score += 100;
+    // Verser sur la même couleur : consolide au lieu de disperser
+    if (dst.length > 0) score += 50;
+    // Vider complètement un tube : libère de la place
+    if (move === src.length) score += 30;
+    // Verser dans un tube vide : souvent une simple attente
+    if (dst.length === 0) score -= 25;
+    // Couper une série en deux : gaspillage
+    if (move < run) score -= 40;
+
+    return score;
+}
+
+function findBestMove() {
+    let best = null, bestScore = -Infinity;
     for (let f = 0; f < tubes.length; f++) {
         for (let t = 0; t < tubes.length; t++) {
             if (!canPour(f, t)) continue;
-            const fromEl = document.querySelector(`.tube-wrapper[data-index="${f}"]`);
-            const toEl   = document.querySelector(`.tube-wrapper[data-index="${t}"]`);
-            if (fromEl) fromEl.classList.add('hint-from');
-            if (toEl)   toEl.classList.add('hint-to');
-            setTimeout(() => {
-                if (fromEl) fromEl.classList.remove('hint-from');
-                if (toEl)   toEl.classList.remove('hint-to');
-            }, 1500);
-            return;
+            const s = scoreMove(f, t);
+            if (s > bestScore) { bestScore = s; best = { from: f, to: t }; }
         }
     }
-    // Aucun coup → confirme le blocage
-    showDeadlockBanner();
+    return best;
+}
+
+function showHint() {
+    if (isAnimating) return;
+    const best = findBestMove();
+    if (!best) { showDeadlockBanner(); return; }
+    const fromEl = document.querySelector(`.tube-wrapper[data-index="${best.from}"]`);
+    const toEl   = document.querySelector(`.tube-wrapper[data-index="${best.to}"]`);
+    if (fromEl) fromEl.classList.add('hint-from');
+    if (toEl)   toEl.classList.add('hint-to');
+    setTimeout(() => {
+        if (fromEl) fromEl.classList.remove('hint-from');
+        if (toEl)   toEl.classList.remove('hint-to');
+    }, 1500);
 }
 
 // ─────────────────────────────────────────────────────────────────
 //  PROGRESSION GLOBALE
 // ─────────────────────────────────────────────────────────────────
 function updateGlobalProgress() {
-    const data = loadProgress();
+    const levels = getModeStore().levels;
     let completed = 0, totalStars = 0;
     for (let i = 0; i < LEVELS.length; i++) {
-        if (data[i]) { completed++; totalStars += data[i].stars || 0; }
+        if (levels[i]) { completed++; totalStars += levels[i].stars || 0; }
     }
     const el = _el('globalProgress');
     if (el) {
@@ -867,8 +927,7 @@ function renderTubes() {
 function renderLevelStars(levelIndex) {
     const el = _el('levelStars');
     if (!el) return;
-    const data  = loadProgress();
-    const saved = data[levelIndex];
+    const saved = getModeStore().levels[levelIndex];
     el.textContent = (saved && saved.stars) ? starsHTML(saved.stars) : '';
 }
 
@@ -987,10 +1046,8 @@ function _el(id) { return document.getElementById(id); }
 // ─────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
 
-    // Restaurer mode + niveau + sourdine depuis localStorage
+    // Restaurer la sourdine depuis localStorage
     const saved = loadProgress();
-    if (saved.mode)        currentMode  = saved.mode;
-    if (saved.maxUnlocked) currentLevel = Math.min(saved.maxUnlocked, LEVELS.length - 1);
     if (saved.muted) {
         muted = true;
         const btn = _el('muteBtn');
@@ -1003,12 +1060,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Sélection du mode
     document.querySelectorAll('.mode-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            // Restaurer la dernière position (saved partage la même référence que _progressCache)
-            currentLevel = saved.maxUnlocked
-                ? Math.min(saved.maxUnlocked, LEVELS.length - 1)
-                : 0;
             hideModeSelector();
             setMode(btn.dataset.mode);
+            // Reprendre au dernier niveau débloqué de CE mode
+            const unlocked = getModeStore().maxUnlocked || 0;
+            currentLevel = Math.min(unlocked, LEVELS.length - 1);
             initGame(); // initGame() plafonnera à 9 si mode bébé
         });
     });
