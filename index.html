@@ -86,16 +86,16 @@
         <span class="move-counter" id="moveCounterEl">
             Coups : <strong id="moveCount">0</strong>
         </span>
+        <label class="chrono-label">
+            <input type="checkbox" id="chronoToggle" checked> ⏱
+        </label>
+        <span class="chrono-time" id="chronoDisplay">00:00</span>
     </div>
 
     <!-- Barre Champion (masquée par défaut) -->
     <div class="champion-bar" id="championBar">
         <span>🎯 Optimal : ~<strong id="optimalMoves">0</strong></span>
         <span>🏅 Record : <strong id="bestScore">--</strong></span>
-        <label class="chrono-label">
-            <input type="checkbox" id="chronoToggle"> ⏱ Chrono
-        </label>
-        <span class="chrono-time" id="chronoDisplay">00:00</span>
     </div>
 
     <!-- Banner blocage -->
@@ -133,6 +133,19 @@
         <p class="new-record" id="newRecord" style="display:none">🏅 Nouveau record !</p>
         <button class="btn-restart" id="winRestartBtn">🎮 Rejouer</button>
         <button class="btn-restart btn-next" id="winNextBtn">Niveau suivant ▶</button>
+        <button class="btn-restart btn-finale" id="winFinaleBtn" style="display:none">🎓 Ton diplôme</button>
+    </div>
+</div>
+
+<!-- ── OVERLAY DIPLÔME DE FIN DE MODE ─────────────────────────── -->
+<div class="win-overlay" id="finaleOverlay">
+    <div class="win-box finale-box">
+        <div class="finale-medal" id="finaleMedal">🏆</div>
+        <h2 id="finaleTitle">Bravo !</h2>
+        <p id="finaleText">Tu as terminé tous les niveaux de ce mode !</p>
+        <div class="finale-stars" id="finaleStars">0 / 0 ⭐</div>
+        <button class="btn-restart" id="finaleReplayBtn">🔄 Rejouer depuis le début</button>
+        <button class="btn-restart btn-next" id="finaleModeBtn">🎮 Changer de mode</button>
     </div>
 </div>
 
