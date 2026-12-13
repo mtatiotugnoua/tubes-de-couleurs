@@ -453,26 +453,54 @@ function hideDeadlockBanner() {
 }
 
 // ─────────────────────────────────────────────────────────────────
-//  INDICE (💡)
+//  INDICE (💡) — choisit le coup le plus utile, pas le premier venu
 // ─────────────────────────────────────────────────────────────────
-function showHint() {
-    if (isAnimating) return;
+function scoreMove(from, to) {
+    const src   = tubes[from], dst = tubes[to];
+    const top   = src[src.length - 1];
+    let run     = 0;
+    for (let i = src.length - 1; i >= 0 && src[i] === top; i--) run++;
+    const move  = Math.min(run, currentCapacity - dst.length);
+    let score   = 0;
+
+    // Compléter un tube : le meilleur coup possible
+    if (dst.length > 0 && dst.length + move === currentCapacity) score += 100;
+    // Verser sur la même couleur : consolide au lieu de disperser
+    if (dst.length > 0) score += 50;
+    // Vider complètement un tube : libère de la place
+    if (move === src.length) score += 30;
+    // Verser dans un tube vide : souvent une simple attente
+    if (dst.length === 0) score -= 25;
+    // Couper une série en deux : gaspillage
+    if (move < run) score -= 40;
+
+    return score;
+}
+
+function findBestMove() {
+    let best = null, bestScore = -Infinity;
     for (let f = 0; f < tubes.length; f++) {
         for (let t = 0; t < tubes.length; t++) {
             if (!canPour(f, t)) continue;
-            const fromEl = document.querySelector(`.tube-wrapper[data-index="${f}"]`);
-            const toEl   = document.querySelector(`.tube-wrapper[data-index="${t}"]`);
-            if (fromEl) fromEl.classList.add('hint-from');
-            if (toEl)   toEl.classList.add('hint-to');
-            setTimeout(() => {
-                if (fromEl) fromEl.classList.remove('hint-from');
-                if (toEl)   toEl.classList.remove('hint-to');
-            }, 1500);
-            return;
+            const s = scoreMove(f, t);
+            if (s > bestScore) { bestScore = s; best = { from: f, to: t }; }
         }
     }
-    // Aucun coup → confirme le blocage
-    showDeadlockBanner();
+    return best;
+}
+
+function showHint() {
+    if (isAnimating) return;
+    const best = findBestMove();
+    if (!best) { showDeadlockBanner(); return; }
+    const fromEl = document.querySelector(`.tube-wrapper[data-index="${best.from}"]`);
+    const toEl   = document.querySelector(`.tube-wrapper[data-index="${best.to}"]`);
+    if (fromEl) fromEl.classList.add('hint-from');
+    if (toEl)   toEl.classList.add('hint-to');
+    setTimeout(() => {
+        if (fromEl) fromEl.classList.remove('hint-from');
+        if (toEl)   toEl.classList.remove('hint-to');
+    }, 1500);
 }
 
 // ─────────────────────────────────────────────────────────────────
