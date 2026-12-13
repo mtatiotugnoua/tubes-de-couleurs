@@ -365,6 +365,7 @@ function canPour(from, to) {
     if (from === to) return false;
     const src = tubes[from], dst = tubes[to];
     if (src.length === 0)              return false;
+    if (isComplete(src))               return false;
     if (dst.length >= currentCapacity) return false;
     if (dst.length === 0)              return true;
     return src[src.length - 1] === dst[dst.length - 1];
