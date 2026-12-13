@@ -16,10 +16,15 @@ PWA installable qui fonctionne hors ligne.
 
 ## ✨ Fonctionnalités
 
-- 20 niveaux progressifs (2 à 9 couleurs, tubes de 4 à 5 cases)
+- 20 niveaux progressifs (2 à 9 couleurs, tubes de 4 à 5 cases), les suivants se
+  déverrouillent 🔒 au fil des victoires
 - Étoiles ⭐ par niveau selon le nombre de coups
 - Indice 💡 intelligent (suggère un coup utile : compléter un tube, libérer de la place…)
 - Détection de blocage avec bannière d'aide
+- Animation de coulée : la couleur coule visuellement d'un tube à l'autre
+- Chrono ⏱ disponible dans tous les modes (activable/désactivable)
+- Vibration mobile sur les bons coups, les erreurs et les victoires (appareils compatibles)
+- Diplôme de fin 🏆 : médaille et total d'étoiles à la fin de chaque mode
 - Accessibilité : formes distinctes superposées aux couleurs (daltoniens), navigation clavier
   (Tab / Entrée / Espace) et libellés ARIA sur chaque tube
 - Sons générés en Web Audio (aucun fichier son), bouton muet

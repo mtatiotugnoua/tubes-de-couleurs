@@ -121,6 +121,17 @@ h1 {
     transform: scale(1.1);
 }
 
+.btn-level:disabled {
+    opacity: .35;
+    cursor: default;
+    transform: none;
+}
+
+.btn-level:disabled:hover {
+    background: rgba(255,255,255,.15);
+    transform: none;
+}
+
 .move-counter {
     color: rgba(255,255,255,.80);
     font-size: 0.9rem;
@@ -466,6 +477,37 @@ body[data-mode="baby"] .tube-wrapper.selected {
 }
 
 .win-box .btn-restart:hover { background: linear-gradient(135deg, #6d28d9, #4338ca); }
+
+.win-box .btn-finale {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: none;
+    color: white;
+    margin-top: 10px;
+    display: none;
+}
+
+.win-box .btn-finale:hover { background: linear-gradient(135deg, #d97706, #b45309); }
+
+/* ===== DIPLÔME DE FIN DE MODE ===== */
+.finale-medal {
+    font-size: 4.5rem;
+    line-height: 1;
+    margin-bottom: 6px;
+    animation: medalPop .6s cubic-bezier(.34,1.56,.64,1);
+}
+
+@keyframes medalPop {
+    from { transform: scale(0) rotate(-20deg); }
+    to   { transform: scale(1) rotate(0); }
+}
+
+.finale-stars {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #b45309;
+    margin: 10px 0 18px;
+}
+
 
 .win-box .btn-next {
     background: linear-gradient(135deg, #059669, #047857);

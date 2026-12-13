@@ -160,6 +160,15 @@ function playSound(type) {
 }
 
 // ─────────────────────────────────────────────────────────────────
+//  VIBRATION (mobiles compatibles)
+// ─────────────────────────────────────────────────────────────────
+function vibrate(pattern) {
+    if (navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch (_) { /* non supporté */ }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────
 //  OPTIMAL & ÉTOILES
 // ─────────────────────────────────────────────────────────────────
 function getOptimalMoves(lvl) {
@@ -289,13 +298,12 @@ function setMode(mode) {
     const hintBtn = _el('hintBtn');
     if (hintBtn) hintBtn.style.display = mode === 'champion' ? 'none' : '';
 
-    // Champion : chrono activé et affiché automatiquement
-    if (mode === 'champion') {
-        const tog = _el('chronoToggle');
-        const disp = _el('chronoDisplay');
-        if (tog)  tog.checked = true;
-        if (disp) disp.style.display = 'inline';
-    }
+    // Chrono : forcé en champion, sinon on respecte le choix du toggle
+    const tog  = _el('chronoToggle');
+    const disp = _el('chronoDisplay');
+    if (mode === 'champion' && tog) tog.checked = true;
+    if (tog && disp) disp.style.display = tog.checked ? 'inline' : 'none';
+    if (tog && !tog.checked) stopTimer();
 }
 
 function showModeSelector() {
@@ -750,9 +758,10 @@ function handleTubeClick(index) {
         const from = selectedTube;
         selectedTube = null;
 
-        // Lancer le chrono au 1er coup (champion : auto ; autres : si toggle actif)
-        if (currentMode === 'champion' && moveCount === 0) {
-            startTimer(); // démarre toujours en champion
+        // Lancer le chrono au 1er coup (si le toggle est actif)
+        const chronoToggle = _el('chronoToggle');
+        if (moveCount === 0 && chronoToggle && chronoToggle.checked) {
+            startTimer();
         }
 
         animatePour(from, index, () => {
@@ -763,10 +772,12 @@ function handleTubeClick(index) {
             updateUndoBtn();
             renderTubes();
             playSound('pour');
+            vibrate(18);
 
             // Tube complété ?
             if (isComplete(tubes[index])) {
                 playSound('complete');
+                vibrate(30);
                 if (currentMode === 'adventure') updateMascot('happy');
             }
 
@@ -796,6 +807,7 @@ function handleTubeClick(index) {
         renderTubes();
         flashInvalid(prev);
         playSound('invalid');
+        vibrate([40, 60, 40]);
         if (currentMode === 'adventure') updateMascot('sad');
     }
 }
@@ -803,12 +815,48 @@ function handleTubeClick(index) {
 // ─────────────────────────────────────────────────────────────────
 //  ANIMATIONS (inchangées)
 // ─────────────────────────────────────────────────────────────────
+// Goutte de couleur qui coule visuellement du tube source vers le tube cible
+function animateDrop(fromEl, toEl) {
+    if (!fromEl || !toEl) return;
+    const slotSize = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--slot-size')
+    ) || 54;
+    const topLayer = fromEl.querySelector('.color-layer.filled');
+    const color    = topLayer
+        ? getComputedStyle(topLayer).backgroundColor
+        : 'rgba(255,255,255,.85)';
+    const fr = fromEl.getBoundingClientRect();
+    const tr = toEl.getBoundingClientRect();
+    const w  = slotSize * 0.72;
+    const h  = slotSize * 0.85;
+    const sx = fr.left + fr.width / 2 - w / 2;
+    const sy = fr.top + fr.height * 0.22;
+    const dx = (tr.left + tr.width / 2 - w / 2) - sx;
+    const dy = (tr.top + tr.height * 0.22) - sy;
+
+    const drop = document.createElement('div');
+    drop.style.cssText = [
+        'position:fixed', `width:${w}px`, `height:${h}px`,
+        `left:${sx}px`, `top:${sy}px`,
+        `background:${color}`, 'border-radius:12px',
+        'z-index:250', 'pointer-events:none', 'opacity:.95',
+        `transition:transform .36s cubic-bezier(.5,0,.6,1), opacity .12s ease .28s`,
+    ].join(';');
+    document.body.appendChild(drop);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        drop.style.transform = `translate(${dx}px, ${dy}px) scale(.55)`;
+        drop.style.opacity   = '0';
+    }));
+    setTimeout(() => drop.remove(), 520);
+}
+
 function animatePour(from, to, callback) {
     isAnimating = true;
     const fromEl = document.querySelector(`.tube-wrapper[data-index="${from}"]`);
     const toEl   = document.querySelector(`.tube-wrapper[data-index="${to}"]`);
     if (fromEl) { fromEl.classList.add('pouring');  fromEl.classList.remove('selected'); }
     if (toEl)   { toEl.classList.add('receiving'); }
+    animateDrop(fromEl, toEl);
     setTimeout(() => {
         if (fromEl) fromEl.classList.remove('pouring');
         if (toEl)   toEl.classList.remove('receiving');
@@ -932,6 +980,14 @@ function renderLevelStars(levelIndex) {
 }
 
 // ─────────────────────────────────────────────────────────────────
+//  DÉBLOCAGE DES NIVEAUX
+// ─────────────────────────────────────────────────────────────────
+function maxReachableLevel() {
+    const cap = currentMode === 'baby' ? 9 : LEVELS.length - 1;
+    return Math.min(getModeStore().maxUnlocked || 0, cap);
+}
+
+// ─────────────────────────────────────────────────────────────────
 //  MISE À JOUR UI
 // ─────────────────────────────────────────────────────────────────
 function updateUI() {
@@ -939,6 +995,10 @@ function updateUI() {
     _el('levelLabel').textContent    = lvl.label;
     _el('levelProgress').textContent = `${currentLevel + 1} / ${LEVELS.length}`;
     _el('moveCount').textContent     = moveCount;
+
+    // Niveaux verrouillés : ◀ / ▶ inactifs hors progression débloquée
+    _el('prevLevel').disabled = currentLevel <= 0;
+    _el('nextLevel').disabled = currentLevel >= maxReachableLevel();
 
     // Étoiles du niveau actuel (depuis localStorage)
     renderLevelStars(currentLevel);
@@ -961,6 +1021,9 @@ function showWin() {
     stopTimer();
 
     const isLastLevel = currentLevel === LEVELS.length - 1;
+    const lastOfMode  = currentMode === 'baby'
+        ? currentLevel === 9
+        : currentLevel === LEVELS.length - 1;
     const lvl         = LEVELS[currentLevel];
     const optimal     = getOptimalMoves(lvl);
     const stars       = calculateStars(moveCount, optimal);
@@ -993,20 +1056,54 @@ function showWin() {
     const recEl = _el('newRecord');
     if (recEl) recEl.style.display = isNewBest ? 'block' : 'none';
 
-    // Chrono (champion)
-    _el('winChrono').textContent = (currentMode === 'champion' && timerSeconds > 0)
+    // Chrono (tous modes, si actif)
+    _el('winChrono').textContent = timerSeconds > 0
         ? `⏱ Temps : ${formatTime(timerSeconds)}`
         : '';
 
-    // Bouton niveau suivant
+    // Bouton niveau suivant + diplôme en fin de mode
     const nextBtn = _el('winNextBtn');
-    nextBtn.style.display = isLastLevel ? 'none' : 'inline-block';
+    nextBtn.style.display = lastOfMode ? 'none' : 'inline-block';
     nextBtn.textContent   = `Niveau ${currentLevel + 2} ▶`;
+    const finaleBtn = _el('winFinaleBtn');
+    if (finaleBtn) finaleBtn.style.display = lastOfMode ? 'inline-block' : 'none';
 
     _el('winOverlay').classList.add('visible');
     playSound('win');
+    vibrate([60, 50, 60, 50, 120]);
     launchConfetti(isLastLevel ? 150 : 70);
     if (currentMode === 'adventure') updateMascot('win');
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  DIPLÔME DE FIN DE MODE
+// ─────────────────────────────────────────────────────────────────
+function showFinale() {
+    const end   = currentMode === 'baby' ? 9 : LEVELS.length - 1;
+    const store = getModeStore();
+    let total = 0;
+    for (let i = 0; i <= end; i++) total += (store.levels[i] && store.levels[i].stars) || 0;
+    const max   = (end + 1) * 3;
+    const ratio = total / max;
+    const medal = ratio >= 0.9 ? '🏆' : ratio >= 0.7 ? '🥇' : ratio >= 0.5 ? '🥈' : '🥉';
+
+    _el('finaleMedal').textContent = medal;
+    _el('finaleTitle').textContent = currentMode === 'baby'
+        ? "Petit Poisson d'Or !"
+        : currentMode === 'champion'
+            ? 'Champion absolu !'
+            : 'Aventure terminée !';
+    _el('finaleStars').textContent = `${total} / ${max} ⭐`;
+
+    hideWin();
+    _el('finaleOverlay').classList.add('visible');
+    playSound('win');
+    vibrate([60, 50, 60, 50, 120]);
+    launchConfetti(120);
+}
+
+function hideFinale() {
+    _el('finaleOverlay').classList.remove('visible');
 }
 
 function hideWin() {
@@ -1085,8 +1182,20 @@ document.addEventListener('DOMContentLoaded', () => {
     _el('winRestartBtn').addEventListener('click', () => { hideWin(); initGame(); });
     _el('winNextBtn').addEventListener('click', () => {
         hideWin();
-        if (currentLevel < LEVELS.length - 1) currentLevel++;
+        if (currentLevel < maxReachableLevel()) currentLevel++;
         initGame();
+    });
+    _el('winFinaleBtn').addEventListener('click', showFinale);
+
+    // Overlay diplôme
+    _el('finaleReplayBtn').addEventListener('click', () => {
+        hideFinale();
+        currentLevel = 0;
+        initGame();
+    });
+    _el('finaleModeBtn').addEventListener('click', () => {
+        hideFinale();
+        showModeSelector();
     });
 
     // Navigation niveaux
@@ -1094,7 +1203,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentLevel > 0) { currentLevel--; initGame(); }
     });
     _el('nextLevel').addEventListener('click', () => {
-        if (currentLevel < LEVELS.length - 1) { currentLevel++; initGame(); }
+        if (currentLevel < maxReachableLevel()) { currentLevel++; initGame(); }
     });
 
     // Chrono toggle (champion)

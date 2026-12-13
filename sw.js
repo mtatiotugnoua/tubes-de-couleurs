@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'tubes-couleurs-v3';
+const CACHE_NAME = 'tubes-couleurs-v4';
 const CACHE_PREFIX = 'tubes-couleurs-';
 
 const PRECACHE = [
