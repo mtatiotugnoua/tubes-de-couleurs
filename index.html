@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🐟 Tubes de Couleurs du Poisson</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="progress-map.css">
 
     <!-- ===== PWA ===== -->
     <link rel="manifest" href="./manifest.json">
@@ -48,6 +49,19 @@
     </div>
 </div>
 
+<!-- ── CARTE DE PROGRESSION ─────────────────────────────────── -->
+<div class="level-map-overlay" id="levelMapOverlay" aria-hidden="true">
+    <section class="level-map-panel" role="dialog" aria-modal="true" aria-labelledby="levelMapTitle">
+        <button class="level-map-close" id="closeLevelMap" type="button" aria-label="Fermer la carte">✕</button>
+        <div class="level-map-heading">🗺️</div>
+        <h2 id="levelMapTitle">Mon aventure</h2>
+        <p class="level-map-intro">Chaque étape te rapproche du trésor des couleurs !</p>
+        <p class="level-map-progress" id="levelMapProgress" aria-live="polite"></p>
+        <div class="level-map-grid" id="levelMapGrid"></div>
+        <p class="level-map-legend">⭐ Niveau terminé · 🔒 À découvrir</p>
+    </section>
+</div>
+
 <!-- ── MASCOTTE POISSON (mode Aventure) ──────────────────────── -->
 <div class="fish-mascot" id="fishMascot">
     <div class="fish-bubble" id="fishBubble">
@@ -82,7 +96,8 @@
             <span class="level-theme"    id="levelTheme"></span>
             <span class="level-progress" id="levelProgress">1 / 20</span>
         </div>
-        <button class="btn-level" id="nextLevel">▶</button>
+        <button class="btn-level" id="nextLevel" aria-label="Niveau suivant">▶</button>
+        <button class="btn-level btn-map-open" id="openLevelMap" aria-label="Ouvrir la carte des niveaux" title="Carte des niveaux">🗺️</button>
         <span class="move-counter" id="moveCounterEl">
             Coups : <strong id="moveCount">0</strong>
         </span>
