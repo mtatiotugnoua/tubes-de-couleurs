@@ -19,6 +19,8 @@ PWA installable qui fonctionne hors ligne.
 - 20 niveaux progressifs (2 à 9 couleurs, tubes de 4 à 5 cases)
 - Carte de progression visuelle : niveaux débloqués, terminés et étoiles gagnées
 - Espace parents avec profils locaux et statistiques par mode
+- Collection de 8 badges qui récompensent les progrès et les niveaux terminés
+- Nouveau badge annoncé dans l’écran de victoire lorsqu’un objectif est atteint
 - Profils et progression conservés séparément sur l’appareil utilisé
 - Accès aux niveaux verrouillés empêché jusqu’à la réussite du niveau précédent
 - Étoiles ⭐ par niveau selon le nombre de coups
