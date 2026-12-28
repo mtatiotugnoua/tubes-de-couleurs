@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="progress-map.css">
     <link rel="stylesheet" href="parent-dashboard.css">
-    <link rel="stylesheet" href="achievements.css">
+    <link rel="stylesheet" href="achievements.css">\n    <link rel="stylesheet" href="learning-coach.css">
 
     <!-- ===== PWA ===== -->
     <link rel="manifest" href="./manifest.json">
@@ -146,6 +146,17 @@
     <div class="deadlock-banner" id="deadlockBanner">
         ⚠️ Aucun coup possible ! Utilise ↩ Annuler ou 💡 Indice.
     </div>
+
+    <!-- ── ACCOMPAGNEMENT PÉDAGOGIQUE ───────────────────────── -->
+    <aside class="learning-coach" id="learningCoach" aria-live="polite" aria-atomic="true">
+        <div class="coach-icon" aria-hidden="true">🧠</div>
+        <div class="coach-copy">
+            <strong id="coachTitle">Le petit conseil du poisson</strong>
+            <p id="coachMessage">Observe les couleurs et cherche celles qui peuvent être réunies.</p>
+            <span id="coachSkill">🧠 Observation</span>
+        </div>
+        <button class="coach-close" id="closeCoach" type="button" aria-label="Masquer le conseil">✕</button>
+    </aside>
 
     <div class="tubes-area" id="tubesArea"></div>
 
