@@ -287,11 +287,64 @@ function getProfileStatistics() {
     return { completed, stars, bestMoves, records, details };
 }
 
+
+function getAchievementList() {
+    const progress = loadProgress();
+    const modes = progress.modes || {};
+    let completed = 0, totalStars = 0, perfect = 0;
+    const modeCompleted = {};
+    for (const mode of ['baby', 'adventure', 'champion']) {
+        const levels = (modes[mode] && modes[mode].levels) || {};
+        let count = 0;
+        Object.keys(levels).forEach(key => {
+            if (!/^\\d+$/.test(key) || !levels[key]) return;
+            count++;
+            completed++;
+            totalStars += levels[key].stars || 0;
+            if ((levels[key].stars || 0) === 3) perfect++;
+        });
+        modeCompleted[mode] = count;
+    }
+    return [
+        { id: 'first', icon: '🐚', name: 'Premier trésor', description: 'Terminer ton premier niveau', earned: completed >= 1 },
+        { id: 'five', icon: '🐠', name: 'Petit explorateur', description: 'Terminer 5 niveaux', earned: completed >= 5 },
+        { id: 'ten', icon: '🧭', name: 'Grand explorateur', description: 'Terminer 10 niveaux', earned: completed >= 10 },
+        { id: 'stars15', icon: '🌟', name: 'Collectionneur', description: 'Gagner 15 étoiles', earned: totalStars >= 15 },
+        { id: 'perfect', icon: '💎', name: 'Perfection', description: 'Obtenir 3 étoiles sur un niveau', earned: perfect >= 1 },
+        { id: 'baby10', icon: '🍼', name: 'Ami des couleurs', description: 'Terminer les 10 niveaux Bébé', earned: modeCompleted.baby >= 10 },
+        { id: 'adventure20', icon: '🌊', name: 'Maître des océans', description: 'Terminer les 20 niveaux Aventure', earned: modeCompleted.adventure >= 20 },
+        { id: 'champion20', icon: '🏆', name: 'Champion légendaire', description: 'Terminer les 20 niveaux Champion', earned: modeCompleted.champion >= 20 }
+    ];
+}
+
+function renderAchievements() {
+    const grid = _el('achievementGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    getAchievementList().forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'achievement-card ' + (item.earned ? 'earned' : 'locked');
+        card.setAttribute('aria-label', item.name + (item.earned ? ', obtenu' : ', à débloquer'));
+        const icon = document.createElement('span');
+        icon.className = 'achievement-icon';
+        icon.textContent = item.earned ? item.icon : '🔒';
+        const name = document.createElement('strong');
+        name.textContent = item.name;
+        const description = document.createElement('span');
+        description.textContent = item.description;
+        const status = document.createElement('small');
+        status.textContent = item.earned ? 'Obtenu !' : 'À découvrir';
+        card.append(icon, name, description, status);
+        grid.appendChild(card);
+    });
+}
+
 function renderParentDashboard() {
     renderProfileSelector();
     const target = _el('parentStats');
     if (!target) return;
     const stats = getProfileStatistics();
+    renderAchievements();
     target.innerHTML = '';
     const cards = [
         ['🏁', stats.completed, 'Niveaux terminés'],
@@ -1205,8 +1258,10 @@ function showWin() {
     // Détecter nouveau record AVANT la sauvegarde
     const prevBest  = getBestScore(currentLevel);
     const isNewBest = prevBest !== null && moveCount < prevBest;
+    const earnedBefore = new Set(getAchievementList().filter(item => item.earned).map(item => item.id));
 
     saveProgress(currentLevel, stars, moveCount);
+    const newBadge = getAchievementList().find(item => item.earned && !earnedBefore.has(item.id));
     if (_el('parentOverlay') && _el('parentOverlay').classList.contains('visible')) renderParentDashboard();
     updateNavigationButtons();
     updateGlobalProgress();
@@ -1224,6 +1279,7 @@ function showWin() {
     else if (currentMode === 'champion' && !isNewBest && prevBest !== null)
                                                msg = '💪 Bats ton record la prochaine fois !';
     else                                       msg = 'Tu as trié toutes les couleurs !';
+    if (newBadge) msg += ' 🏅 Nouveau badge : ' + newBadge.name + ' !';
     _el('winMessage').textContent = msg;
 
     // Coups + nouveau record
