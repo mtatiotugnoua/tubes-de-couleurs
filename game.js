@@ -1505,6 +1505,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Indice
     _el('hintBtn').addEventListener('click', showHint);
+    _el('closeCoach').addEventListener('click', hideCoachMessage);
 
     // Progression globale (init)
     updateGlobalProgress();
