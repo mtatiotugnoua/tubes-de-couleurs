@@ -273,7 +273,7 @@ function getProfileStatistics() {
         const levels = store.levels || {};
         let modeCompleted = 0, modeStars = 0;
         Object.keys(levels).forEach(key => {
-            if (!/^\\d+$/.test(key)) return;
+            if (!/^\d+$/.test(key)) return;
             const item = levels[key];
             if (!item) return;
             modeCompleted++;
@@ -297,7 +297,7 @@ function getAchievementList() {
         const levels = (modes[mode] && modes[mode].levels) || {};
         let count = 0;
         Object.keys(levels).forEach(key => {
-            if (!/^\\d+$/.test(key) || !levels[key]) return;
+            if (!/^\d+$/.test(key) || !levels[key]) return;
             count++;
             completed++;
             totalStars += levels[key].stars || 0;
