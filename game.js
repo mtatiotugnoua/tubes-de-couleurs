@@ -561,6 +561,7 @@ function initGame() {
 
     resetTimer();
     hideDeadlockBanner();
+    hideCoachMessage();
     applyLevelBackground();
     updateUI();
     updateUndoBtn();
@@ -694,10 +695,77 @@ function findBestMove() {
     return best;
 }
 
+function explainMove(move) {
+    const src = tubes[move.from], dst = tubes[move.to];
+    const colorIndex = src[src.length - 1];
+    const color = ALL_COLORS[colorIndex]?.name || 'cette couleur';
+    let run = 0;
+    for (let i = src.length - 1; i >= 0 && src[i] === colorIndex; i--) run++;
+    const amount = Math.min(run, currentCapacity - dst.length);
+    const emptiesSource = amount === src.length;
+    const completesTarget = dst.length + amount === currentCapacity;
+    const isBaby = currentMode === 'baby';
+    const isChampion = currentMode === 'champion';
+
+    if (completesTarget) {
+        return {
+            title: isBaby ? 'Bravo, tu termines un tube !' : 'Objectif : terminer un tube',
+            body: `Tu peux verser ${color} ici pour compléter ce tube. Une couleur bien rangée, c’est une étape de plus !`,
+            skill: 'Repérer une occasion de terminer'
+        };
+    }
+    if (dst.length > 0) {
+        return {
+            title: 'Rassembler les mêmes couleurs',
+            body: `Le tube d’arrivée contient déjà du ${color}. En les regroupant, tu libères de la place et tu simplifies la suite.`,
+            skill: 'Regroupement'
+        };
+    }
+    if (emptiesSource) {
+        return {
+            title: 'Libérer un tube',
+            body: `En déplaçant ce groupe de ${color}, tu vides complètement le tube de départ. Un tube vide offre plus de possibilités pour la suite.`,
+            skill: 'Gestion de l’espace'
+        };
+    }
+    if (isChampion) {
+        return {
+            title: 'Anticipe le prochain coup',
+            body: `Ce déplacement place ${color} dans un tube vide. Avant de le faire, vérifie qu’il te permettra ensuite de regrouper une autre couleur.`,
+            skill: 'Anticipation'
+        };
+    }
+    return {
+        title: isBaby ? 'Découvrons ensemble' : 'Créer de nouvelles possibilités',
+        body: `Tu peux déplacer ${color} vers un tube vide. Observe bien les couleurs qui seront accessibles après ce déplacement.`,
+        skill: 'Observation'
+    };
+}
+
+function showCoachMessage(title, body, skill) {
+    const panel = _el('learningCoach');
+    if (!panel) return;
+    _el('coachTitle').textContent = title;
+    _el('coachMessage').textContent = body;
+    _el('coachSkill').textContent = '🧠 ' + skill;
+    panel.classList.add('visible');
+}
+
+function hideCoachMessage() {
+    const panel = _el('learningCoach');
+    if (panel) panel.classList.remove('visible');
+}
+
 function showHint() {
     if (isAnimating) return;
     const best = findBestMove();
-    if (!best) { showDeadlockBanner(); return; }
+    if (!best) {
+        showDeadlockBanner();
+        showCoachMessage('Fais une pause et observe', 'Aucun déplacement utile n’est disponible. Tu peux annuler ton dernier coup ou recommencer le niveau.', 'Résoudre un blocage');
+        return;
+    }
+    const advice = explainMove(best);
+    showCoachMessage(advice.title, advice.body, advice.skill);
     const fromEl = document.querySelector(`.tube-wrapper[data-index="${best.from}"]`);
     const toEl   = document.querySelector(`.tube-wrapper[data-index="${best.to}"]`);
     if (fromEl) fromEl.classList.add('hint-from');
@@ -705,7 +773,7 @@ function showHint() {
     setTimeout(() => {
         if (fromEl) fromEl.classList.remove('hint-from');
         if (toEl)   toEl.classList.remove('hint-to');
-    }, 1500);
+    }, 2200);
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1052,10 +1120,15 @@ function handleTubeClick(index) {
             renderTubes();
             playSound('pour');
 
-            // Tube complété ?
+            // Retour pédagogique : valoriser une stratégie observable.
             if (isComplete(tubes[index])) {
                 playSound('complete');
+                showCoachMessage('Excellent regroupement !', 'Tu as terminé un tube. Tu as repéré les bonnes couleurs et tu as organisé ton espace.', 'Organisation et persévérance');
                 if (currentMode === 'adventure') updateMascot('happy');
+            } else if (tubes[from].length === 0) {
+                showCoachMessage('Bien joué, un tube est libre !', 'Tu viens de libérer un tube. Garde cette place en tête : elle pourra t’aider à déplacer d’autres couleurs.', 'Gestion de l’espace');
+            } else if (currentMode === 'baby') {
+                showCoachMessage('Bravo pour ton essai !', 'Regarde les couleurs : petit à petit, tu apprends à mettre ensemble celles qui se ressemblent.', 'Observation');
             }
 
             // Mode bébé : grelot + mini confettis + auto-complétion
@@ -1084,6 +1157,7 @@ function handleTubeClick(index) {
         renderTubes();
         flashInvalid(prev);
         playSound('invalid');
+        showCoachMessage('Essaie une autre combinaison', 'Tu ne peux verser que dans un tube vide ou sur une couleur identique, et seulement s’il reste de la place.', 'Comprendre les règles');
         if (currentMode === 'adventure') updateMascot('sad');
     }
 }
