@@ -1,0 +1,13 @@
+/* ===== COACH PÉDAGOGIQUE ===== */
+.learning-coach{display:none;position:relative;align-items:flex-start;gap:12px;width:min(680px,calc(100% - 28px));margin:14px auto 4px;padding:14px 44px 13px 14px;border:1px solid rgba(255,226,122,.38);border-radius:16px;background:linear-gradient(135deg,rgba(18,52,92,.94),rgba(40,31,91,.94));color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.learning-coach.visible{display:flex;animation:coach-in .22s ease-out}
+.coach-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:rgba(255,226,122,.16);font-size:1.35rem}
+.coach-copy{min-width:0;flex:1}
+.coach-copy strong{display:block;color:#ffe27a;font-size:.92rem;line-height:1.3}
+.coach-copy p{margin:4px 0 6px;color:rgba(255,255,255,.9);font-size:.82rem;line-height:1.45}
+.coach-copy span{display:inline-block;color:#bcefe8;font-size:.7rem;font-weight:800}
+.coach-close{position:absolute;top:9px;right:9px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:.85rem;cursor:pointer}
+.coach-close:focus-visible{outline:2px solid #ffe27a;outline-offset:2px}
+@keyframes coach-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:480px){.learning-coach{gap:9px;margin-top:10px;padding:12px 38px 11px 11px}.coach-copy p{font-size:.77rem}}
+@media(prefers-reduced-motion:reduce){.learning-coach.visible{animation:none}}

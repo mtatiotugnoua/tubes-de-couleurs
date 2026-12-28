@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🐟 Tubes de Couleurs du Poisson</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="progress-map.css">
+    <link rel="stylesheet" href="parent-dashboard.css">
+    <link rel="stylesheet" href="achievements.css">\n    <link rel="stylesheet" href="learning-coach.css">
 
     <!-- ===== PWA ===== -->
     <link rel="manifest" href="./manifest.json">
@@ -48,6 +51,45 @@
     </div>
 </div>
 
+<!-- ── CARTE DE PROGRESSION ─────────────────────────────────── -->
+<div class="level-map-overlay" id="levelMapOverlay" aria-hidden="true">
+    <section class="level-map-panel" role="dialog" aria-modal="true" aria-labelledby="levelMapTitle">
+        <button class="level-map-close" id="closeLevelMap" type="button" aria-label="Fermer la carte">✕</button>
+        <div class="level-map-heading">🗺️</div>
+        <h2 id="levelMapTitle">Mon aventure</h2>
+        <p class="level-map-intro">Chaque étape te rapproche du trésor des couleurs !</p>
+        <p class="level-map-progress" id="levelMapProgress" aria-live="polite"></p>
+        <div class="level-map-grid" id="levelMapGrid"></div>
+        <p class="level-map-legend">⭐ Niveau terminé · 🔒 À découvrir</p>
+    </section>
+</div>
+
+<!-- ── ESPACE PARENTS ───────────────────────────────────────── -->
+<div class="parent-overlay" id="parentOverlay" aria-hidden="true">
+    <section class="parent-panel" role="dialog" aria-modal="true" aria-labelledby="parentTitle">
+        <button class="parent-close" id="closeParentDashboard" type="button" aria-label="Fermer">✕</button>
+        <div class="parent-heading">👨‍👩‍👧‍👦</div>
+        <h2 id="parentTitle">Espace parents</h2>
+        <p class="parent-intro">Suivez les progrès et organisez les profils des enfants. Les données restent sur cet appareil.</p>
+        <div class="profile-tools">
+            <label for="profileSelect">Profil actif</label>
+            <select id="profileSelect" aria-label="Choisir un profil"></select>
+            <div class="profile-create">
+                <input id="newProfileName" type="text" maxlength="20" placeholder="Prénom ou pseudo" aria-label="Nom du nouveau profil">
+                <button id="addProfileBtn" type="button">＋ Ajouter</button>
+            </div>
+            <p class="profile-feedback" id="profileFeedback" aria-live="polite"></p>
+        </div>
+        <div class="parent-stats" id="parentStats" aria-live="polite"></div>
+        <section class="achievement-section" aria-labelledby="achievementTitle">
+            <h3 id="achievementTitle">🏅 Mes trophées</h3>
+            <p class="achievement-intro">Chaque badge célèbre un effort ou une nouvelle étape.</p>
+            <div class="achievement-grid" id="achievementGrid" aria-live="polite"></div>
+        </section>
+        <p class="parent-note">Conseil : privilégiez les encouragements et les progrès, pas seulement le nombre d’étoiles.</p>
+    </section>
+</div>
+
 <!-- ── MASCOTTE POISSON (mode Aventure) ──────────────────────── -->
 <div class="fish-mascot" id="fishMascot">
     <div class="fish-bubble" id="fishBubble">
@@ -82,7 +124,9 @@
             <span class="level-theme"    id="levelTheme"></span>
             <span class="level-progress" id="levelProgress">1 / 20</span>
         </div>
-        <button class="btn-level" id="nextLevel">▶</button>
+        <button class="btn-level" id="nextLevel" aria-label="Niveau suivant">▶</button>
+        <button class="btn-level btn-map-open" id="openLevelMap" aria-label="Ouvrir la carte des niveaux" title="Carte des niveaux">🗺️</button>
+        <button class="btn-level btn-parent-open" id="openParentDashboard" aria-label="Espace parents" title="Espace parents">👨‍👩‍👧</button>
         <span class="move-counter" id="moveCounterEl">
             Coups : <strong id="moveCount">0</strong>
         </span>
@@ -102,6 +146,17 @@
     <div class="deadlock-banner" id="deadlockBanner">
         ⚠️ Aucun coup possible ! Utilise ↩ Annuler ou 💡 Indice.
     </div>
+
+    <!-- ── ACCOMPAGNEMENT PÉDAGOGIQUE ───────────────────────── -->
+    <aside class="learning-coach" id="learningCoach" aria-live="polite" aria-atomic="true">
+        <div class="coach-icon" aria-hidden="true">🧠</div>
+        <div class="coach-copy">
+            <strong id="coachTitle">Le petit conseil du poisson</strong>
+            <p id="coachMessage">Observe les couleurs et cherche celles qui peuvent être réunies.</p>
+            <span id="coachSkill">🧠 Observation</span>
+        </div>
+        <button class="coach-close" id="closeCoach" type="button" aria-label="Masquer le conseil">✕</button>
+    </aside>
 
     <div class="tubes-area" id="tubesArea"></div>
 

@@ -17,6 +17,12 @@ PWA installable qui fonctionne hors ligne.
 ## ✨ Fonctionnalités
 
 - 20 niveaux progressifs (2 à 9 couleurs, tubes de 4 à 5 cases)
+- Carte de progression visuelle : niveaux débloqués, terminés et étoiles gagnées
+- Espace parents avec profils locaux et statistiques par mode
+- Collection de 8 badges qui récompensent les progrès et les niveaux terminés\n- Coach pédagogique : les indices expliquent l’intérêt du déplacement proposé\n- Retours encourageants après un tube complété, un tube libéré ou un coup invalide\n- Compétences mises en avant : observation, regroupement, anticipation et gestion de l’espace
+- Nouveau badge annoncé dans l’écran de victoire lorsqu’un objectif est atteint
+- Profils et progression conservés séparément sur l’appareil utilisé
+- Accès aux niveaux verrouillés empêché jusqu’à la réussite du niveau précédent
 - Étoiles ⭐ par niveau selon le nombre de coups
 - Indice 💡 intelligent (suggère un coup utile : compléter un tube, libérer de la place…)
 - Détection de blocage avec bannière d'aide
@@ -44,6 +50,7 @@ python3 -m http.server 8000
 ```
 index.html      Page du jeu et interface
 style.css       Styles et animations
+progress-map.css Carte de progression et styles associés
 game.js         Logique du jeu (niveaux, règles, sons, sauvegarde)
 sw.js           Service worker (cache hors ligne)
 manifest.json   Manifeste PWA
