@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="progress-map.css">
     <link rel="stylesheet" href="parent-dashboard.css">
+    <link rel="stylesheet" href="achievements.css">
 
     <!-- ===== PWA ===== -->
     <link rel="manifest" href="./manifest.json">
@@ -80,6 +81,11 @@
             <p class="profile-feedback" id="profileFeedback" aria-live="polite"></p>
         </div>
         <div class="parent-stats" id="parentStats" aria-live="polite"></div>
+        <section class="achievement-section" aria-labelledby="achievementTitle">
+            <h3 id="achievementTitle">🏅 Mes trophées</h3>
+            <p class="achievement-intro">Chaque badge célèbre un effort ou une nouvelle étape.</p>
+            <div class="achievement-grid" id="achievementGrid" aria-live="polite"></div>
+        </section>
         <p class="parent-note">Conseil : privilégiez les encouragements et les progrès, pas seulement le nombre d’étoiles.</p>
     </section>
 </div>
