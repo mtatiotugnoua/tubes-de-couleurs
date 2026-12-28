@@ -6,6 +6,7 @@
     <title>🐟 Tubes de Couleurs du Poisson</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="progress-map.css">
+    <link rel="stylesheet" href="parent-dashboard.css">
 
     <!-- ===== PWA ===== -->
     <link rel="manifest" href="./manifest.json">
@@ -62,6 +63,27 @@
     </section>
 </div>
 
+<!-- ── ESPACE PARENTS ───────────────────────────────────────── -->
+<div class="parent-overlay" id="parentOverlay" aria-hidden="true">
+    <section class="parent-panel" role="dialog" aria-modal="true" aria-labelledby="parentTitle">
+        <button class="parent-close" id="closeParentDashboard" type="button" aria-label="Fermer">✕</button>
+        <div class="parent-heading">👨‍👩‍👧‍👦</div>
+        <h2 id="parentTitle">Espace parents</h2>
+        <p class="parent-intro">Suivez les progrès et organisez les profils des enfants. Les données restent sur cet appareil.</p>
+        <div class="profile-tools">
+            <label for="profileSelect">Profil actif</label>
+            <select id="profileSelect" aria-label="Choisir un profil"></select>
+            <div class="profile-create">
+                <input id="newProfileName" type="text" maxlength="20" placeholder="Prénom ou pseudo" aria-label="Nom du nouveau profil">
+                <button id="addProfileBtn" type="button">＋ Ajouter</button>
+            </div>
+            <p class="profile-feedback" id="profileFeedback" aria-live="polite"></p>
+        </div>
+        <div class="parent-stats" id="parentStats" aria-live="polite"></div>
+        <p class="parent-note">Conseil : privilégiez les encouragements et les progrès, pas seulement le nombre d’étoiles.</p>
+    </section>
+</div>
+
 <!-- ── MASCOTTE POISSON (mode Aventure) ──────────────────────── -->
 <div class="fish-mascot" id="fishMascot">
     <div class="fish-bubble" id="fishBubble">
@@ -98,6 +120,7 @@
         </div>
         <button class="btn-level" id="nextLevel" aria-label="Niveau suivant">▶</button>
         <button class="btn-level btn-map-open" id="openLevelMap" aria-label="Ouvrir la carte des niveaux" title="Carte des niveaux">🗺️</button>
+        <button class="btn-level btn-parent-open" id="openParentDashboard" aria-label="Espace parents" title="Espace parents">👨‍👩‍👧</button>
         <span class="move-counter" id="moveCounterEl">
             Coups : <strong id="moveCount">0</strong>
         </span>
