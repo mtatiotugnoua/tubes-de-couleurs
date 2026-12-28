@@ -190,10 +190,162 @@ function starsHTML(n) {
 // ─────────────────────────────────────────────────────────────────
 const LS_KEY = 'tubeColorGame_v2';
 
+/* ─────────────────────────────────────────────────────────────────
+   PROFILS ENFANTS — stockage local par profil
+   ───────────────────────────────────────────────────────────────── */
+const PROFILE_KEY = 'tubeColorGame_profiles_v1';
+let activeProfileId = 'default';
+
+function initializeProfiles() {
+    let profiles = [];
+    try { profiles = JSON.parse(localStorage.getItem(PROFILE_KEY)) || []; } catch (_) {}
+    if (!Array.isArray(profiles) || profiles.length === 0) {
+        profiles = [{ id: 'default', name: 'Joueur 1' }];
+        try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profiles)); } catch (_) {}
+    }
+    let active = 'default';
+    try { active = localStorage.getItem(PROFILE_KEY + '_active') || 'default'; } catch (_) {}
+    if (!profiles.some(profile => profile.id === active)) active = profiles[0].id;
+    activeProfileId = active;
+    try { localStorage.setItem(PROFILE_KEY + '_active', activeProfileId); } catch (_) {}
+    return profiles;
+}
+
+function getProfiles() {
+    try {
+        const profiles = JSON.parse(localStorage.getItem(PROFILE_KEY));
+        return Array.isArray(profiles) && profiles.length ? profiles : [{ id: 'default', name: 'Joueur 1' }];
+    } catch (_) { return [{ id: 'default', name: 'Joueur 1' }]; }
+}
+
+function progressStorageKey() {
+    return activeProfileId === 'default' ? LS_KEY : LS_KEY + '_' + activeProfileId;
+}
+
+function renderProfileSelector() {
+    const select = _el('profileSelect');
+    if (!select) return;
+    select.innerHTML = '';
+    getProfiles().forEach(profile => {
+        const option = document.createElement('option');
+        option.value = profile.id;
+        option.textContent = profile.name;
+        select.appendChild(option);
+    });
+    select.value = activeProfileId;
+}
+
+function switchProfile(profileId) {
+    if (!getProfiles().some(profile => profile.id === profileId)) return;
+    activeProfileId = profileId;
+    try { localStorage.setItem(PROFILE_KEY + '_active', activeProfileId); } catch (_) {}
+    _progressCache = null;
+    const store = getModeStore();
+    currentLevel = Math.min(store.maxUnlocked || 0, currentMode === 'baby' ? 9 : LEVELS.length - 1);
+    initGame();
+    renderProfileSelector();
+    renderParentDashboard();
+}
+
+function addChildProfile() {
+    const input = _el('newProfileName');
+    const feedback = _el('profileFeedback');
+    const name = input.value.trim().replace(/\\s+/g, ' ').slice(0, 20);
+    const profiles = getProfiles();
+    if (!name) { feedback.textContent = 'Saisis un prénom ou un pseudo.'; input.focus(); return; }
+    if (profiles.length >= 6) { feedback.textContent = 'Maximum : 6 profils sur cet appareil.'; return; }
+    const id = 'child_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    profiles.push({ id, name });
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profiles)); } catch (_) {}
+    input.value = '';
+    feedback.textContent = 'Profil créé. Tu peux maintenant le sélectionner.';
+    switchProfile(id);
+}
+
+function getProfileStatistics() {
+    const progress = loadProgress();
+    const modes = progress.modes || {};
+    let completed = 0, stars = 0, bestMoves = 0, records = 0;
+    const details = [];
+    const labels = { baby: 'Bébé', adventure: 'Aventure', champion: 'Champion' };
+    for (const mode of ['baby', 'adventure', 'champion']) {
+        const store = modes[mode] || { levels: {} };
+        const levels = store.levels || {};
+        let modeCompleted = 0, modeStars = 0;
+        Object.keys(levels).forEach(key => {
+            if (!/^\\d+$/.test(key)) return;
+            const item = levels[key];
+            if (!item) return;
+            modeCompleted++;
+            modeStars += item.stars || 0;
+            if (item.best) { bestMoves += item.best; records++; }
+        });
+        completed += modeCompleted;
+        stars += modeStars;
+        details.push({ label: labels[mode], completed: modeCompleted, stars: modeStars, total: mode === 'baby' ? 10 : 20 });
+    }
+    return { completed, stars, bestMoves, records, details };
+}
+
+function renderParentDashboard() {
+    renderProfileSelector();
+    const target = _el('parentStats');
+    if (!target) return;
+    const stats = getProfileStatistics();
+    target.innerHTML = '';
+    const cards = [
+        ['🏁', stats.completed, 'Niveaux terminés'],
+        ['⭐', stats.stars, 'Étoiles gagnées'],
+        ['🎯', stats.records, 'Records enregistrés']
+    ];
+    cards.forEach(([icon, value, label]) => {
+        const card = document.createElement('div');
+        card.className = 'parent-stat-card';
+        const number = document.createElement('strong');
+        number.textContent = icon + ' ' + value;
+        const caption = document.createElement('span');
+        caption.textContent = label;
+        card.append(number, caption);
+        target.appendChild(card);
+    });
+    stats.details.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'parent-mode-row';
+        const title = document.createElement('strong');
+        title.textContent = item.label;
+        const detail = document.createElement('span');
+        detail.textContent = item.completed + ' / ' + item.total + ' niveaux · ' + item.stars + ' ⭐';
+        const track = document.createElement('div');
+        track.className = 'parent-progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'parent-progress-fill';
+        fill.style.width = Math.min(100, item.completed / item.total * 100) + '%';
+        track.appendChild(fill);
+        row.append(title, detail, track);
+        target.appendChild(row);
+    });
+}
+
+function showParentDashboard() {
+    renderParentDashboard();
+    const overlay = _el('parentOverlay');
+    overlay.classList.add('visible');
+    overlay.setAttribute('aria-hidden', 'false');
+    _el('profileSelect').focus();
+}
+
+function hideParentDashboard() {
+    const overlay = _el('parentOverlay');
+    overlay.classList.remove('visible');
+    overlay.setAttribute('aria-hidden', 'true');
+    _el('openParentDashboard').focus();
+}
+
+
 function loadProgress() {
     if (!_progressCache) {
         try {
-            const stored = JSON.parse(localStorage.getItem(LS_KEY));
+            const stored = JSON.parse(localStorage.getItem(progressStorageKey()));
             _progressCache = stored && typeof stored === 'object' && !Array.isArray(stored)
                 ? stored
                 : {};
@@ -246,7 +398,7 @@ function saveProgress(level, stars, moves) {
 }
 
 function persistProgress() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(_progressCache)); } catch (_) { /* quota dépassé */ }
+    try { localStorage.setItem(progressStorageKey(), JSON.stringify(_progressCache)); } catch (_) { /* quota dépassé */ }
 }
 
 function getBestScore(level) {
@@ -1055,6 +1207,7 @@ function showWin() {
     const isNewBest = prevBest !== null && moveCount < prevBest;
 
     saveProgress(currentLevel, stars, moveCount);
+    if (_el('parentOverlay') && _el('parentOverlay').classList.contains('visible')) renderParentDashboard();
     updateNavigationButtons();
     updateGlobalProgress();
     renderLevelStars(currentLevel); // met à jour la barre de niveau en temps réel
@@ -1132,6 +1285,8 @@ function _el(id) { return document.getElementById(id); }
 // ─────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
 
+    // Initialiser les profils avant de charger la progression du joueur actif
+    initializeProfiles();
     // Restaurer la sourdine depuis localStorage
     const saved = loadProgress();
     if (saved.muted) {
@@ -1155,6 +1310,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Espace parents et profils enfants
+    _el('openParentDashboard').addEventListener('click', showParentDashboard);
+    _el('closeParentDashboard').addEventListener('click', hideParentDashboard);
+    _el('parentOverlay').addEventListener('click', event => {
+        if (event.target === _el('parentOverlay')) hideParentDashboard();
+    });
+    _el('profileSelect').addEventListener('change', event => switchProfile(event.target.value));
+    _el('addProfileBtn').addEventListener('click', addChildProfile);
+    _el('newProfileName').addEventListener('keydown', event => {
+        if (event.key === 'Enter') addChildProfile();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && _el('parentOverlay').classList.contains('visible')) hideParentDashboard();
+    });
+
     // Bouton changer de mode en cours de jeu
     _el('modeSwitchBtn').addEventListener('click', showModeSelector);
 
@@ -1171,7 +1341,7 @@ document.addEventListener('DOMContentLoaded', () => {
     _el('winRestartBtn').addEventListener('click', () => { hideWin(); initGame(); });
     _el('winNextBtn').addEventListener('click', () => {
         hideWin();
-        if (currentLevel < LEVELS.length - 1) currentLevel++;
+        if (currentLevel < getMaxUnlockedLevel()) currentLevel++;
         initGame();
     });
 
