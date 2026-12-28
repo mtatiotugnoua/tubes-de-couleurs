@@ -520,6 +520,89 @@ function updateGlobalProgress() {
     }
 }
 
+
+/* ─────────────────────────────────────────────────────────────────
+   CARTE DE PROGRESSION — niveaux débloqués et étoiles
+   ───────────────────────────────────────────────────────────────── */
+function getMaxUnlockedLevel() {
+    const store = getModeStore();
+    const modeLimit = currentMode === 'baby' ? 9 : LEVELS.length - 1;
+    const unlocked = Number.isInteger(store.maxUnlocked) ? store.maxUnlocked : 0;
+    return Math.min(Math.max(0, unlocked), modeLimit);
+}
+
+function renderLevelMap() {
+    const grid = _el('levelMapGrid');
+    const progress = _el('levelMapProgress');
+    if (!grid || !progress) return;
+    const store = getModeStore();
+    const maxUnlocked = getMaxUnlockedLevel();
+    const total = currentMode === 'baby' ? 10 : LEVELS.length;
+    let completed = 0, starsTotal = 0;
+    for (let i = 0; i < total; i++) {
+        const record = store.levels[i];
+        if (record) { completed++; starsTotal += record.stars || 0; }
+    }
+    progress.textContent = completed + ' / ' + total + ' niveaux terminés · ' + starsTotal + ' ⭐';
+    grid.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+        const record = store.levels[i];
+        const unlocked = i <= maxUnlocked;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'level-map-item';
+        if (i === currentLevel) button.classList.add('is-current');
+        if (record) button.classList.add('is-completed');
+        if (!unlocked) button.classList.add('is-locked');
+        button.disabled = !unlocked;
+        button.setAttribute('aria-label', unlocked
+            ? ('Niveau ' + (i + 1) + (record ? ', ' + (record.stars || 0) + ' étoiles obtenues' : ', non terminé'))
+            : ('Niveau ' + (i + 1) + ', verrouillé'));
+        const number = document.createElement('span');
+        number.className = 'level-map-number';
+        number.textContent = unlocked ? String(i + 1) : '🔒';
+        const stars = document.createElement('span');
+        stars.className = 'level-map-stars';
+        stars.textContent = record ? '⭐'.repeat(record.stars || 0) : (unlocked ? 'À jouer' : 'Verrouillé');
+        button.append(number, stars);
+        if (unlocked) {
+            button.addEventListener('click', () => {
+                currentLevel = i;
+                hideLevelMap();
+                initGame();
+            });
+        }
+        grid.appendChild(button);
+    }
+}
+
+function showLevelMap() {
+    renderLevelMap();
+    const overlay = _el('levelMapOverlay');
+    if (!overlay) return;
+    overlay.classList.add('visible');
+    overlay.setAttribute('aria-hidden', 'false');
+    const firstAvailable = overlay.querySelector('.level-map-item:not(:disabled)');
+    if (firstAvailable) firstAvailable.focus();
+}
+
+function hideLevelMap() {
+    const overlay = _el('levelMapOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('visible');
+    overlay.setAttribute('aria-hidden', 'true');
+    const trigger = _el('openLevelMap');
+    if (trigger) trigger.focus();
+}
+
+function updateNavigationButtons() {
+    const previous = _el('prevLevel');
+    const next = _el('nextLevel');
+    const maxUnlocked = getMaxUnlockedLevel();
+    if (previous) previous.disabled = currentLevel <= 0;
+    if (next) next.disabled = currentLevel >= maxUnlocked;
+}
+
 // ─────────────────────────────────────────────────────────────────
 //  UNDO
 // ─────────────────────────────────────────────────────────────────
@@ -947,6 +1030,8 @@ function updateUI() {
     const themeEl = _el('levelTheme');
     if (themeEl) themeEl.textContent = LEVEL_THEMES[currentLevel] || '';
 
+    updateNavigationButtons();
+
     // Record en temps réel (champion)
     if (currentMode === 'champion') {
         const best = getBestScore(currentLevel);
@@ -970,6 +1055,7 @@ function showWin() {
     const isNewBest = prevBest !== null && moveCount < prevBest;
 
     saveProgress(currentLevel, stars, moveCount);
+    updateNavigationButtons();
     updateGlobalProgress();
     renderLevelStars(currentLevel); // met à jour la barre de niveau en temps réel
 
@@ -1000,7 +1086,7 @@ function showWin() {
 
     // Bouton niveau suivant
     const nextBtn = _el('winNextBtn');
-    nextBtn.style.display = isLastLevel ? 'none' : 'inline-block';
+    nextBtn.style.display = currentLevel < getMaxUnlockedLevel() ? 'inline-block' : 'none';
     nextBtn.textContent   = `Niveau ${currentLevel + 2} ▶`;
 
     _el('winOverlay').classList.add('visible');
@@ -1094,7 +1180,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentLevel > 0) { currentLevel--; initGame(); }
     });
     _el('nextLevel').addEventListener('click', () => {
-        if (currentLevel < LEVELS.length - 1) { currentLevel++; initGame(); }
+        if (currentLevel < getMaxUnlockedLevel()) { currentLevel++; initGame(); }
+        else showLevelMap();
+    });
+
+    _el('openLevelMap').addEventListener('click', showLevelMap);
+    _el('closeLevelMap').addEventListener('click', hideLevelMap);
+    _el('levelMapOverlay').addEventListener('click', event => {
+        if (event.target === _el('levelMapOverlay')) hideLevelMap();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && _el('levelMapOverlay').classList.contains('visible')) hideLevelMap();
     });
 
     // Chrono toggle (champion)
