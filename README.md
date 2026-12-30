@@ -17,6 +17,8 @@ PWA installable qui fonctionne hors ligne.
 ## ✨ Fonctionnalités
 
 - 20 niveaux progressifs (2 à 9 couleurs, tubes de 4 à 5 cases)
+- **Niveaux garantis résolubles** : chaque grille est générée puis validée par un
+  solveur interne avant d'être proposée (aucun niveau impossible)
 - Carte de progression visuelle : niveaux débloqués, terminés et étoiles gagnées
 - Espace parents avec profils locaux et statistiques par mode
 - Collection de 8 badges qui récompensent les progrès et les niveaux terminés
@@ -26,6 +28,8 @@ PWA installable qui fonctionne hors ligne.
 - Compétences mises en avant : observation, regroupement, anticipation et gestion de l’espace
 - Nouveau badge annoncé dans l’écran de victoire lorsqu’un objectif est atteint
 - Profils et progression conservés séparément sur l’appareil utilisé
+- Export / import de la sauvegarde (JSON) pour transférer entre appareils
+- Interface responsive recalculée au redimensionnement et à la rotation
 - Accès aux niveaux verrouillés empêché jusqu’à la réussite du niveau précédent
 - Étoiles ⭐ par niveau selon le nombre de coups
 - Indice 💡 intelligent (suggère un coup utile : compléter un tube, libérer de la place…)
@@ -52,14 +56,27 @@ python3 -m http.server 8000
 ## 📁 Structure
 
 ```
-index.html      Page du jeu et interface
-style.css       Styles et animations
-progress-map.css Carte de progression et styles associés
-game.js         Logique du jeu (niveaux, règles, sons, sauvegarde)
-sw.js           Service worker (cache hors ligne)
-manifest.json   Manifeste PWA
+index.html         Page du jeu et interface
+style.css          Styles et animations
+progress-map.css   Carte de progression et styles associés
+level-generator.js Générateur de niveaux garantis résolubles (+ solveur)
+game.js            Logique du jeu (niveaux, règles, sons, sauvegarde)
+sw.js              Service worker (cache hors ligne)
+manifest.json      Manifeste PWA
 icon-192.png / icon-512.png   Icônes de l'application
+tests/             Tests automatisés (Node, sans dépendance)
 ```
+
+## 🧪 Tests
+
+Vérification automatisée de la solvabilité, sans navigateur ni dépendance :
+
+```bash
+node tests/solvable.test.js
+```
+
+Le harnais génère des centaines de grilles pour chacun des 20 niveaux et prouve,
+avec le solveur, que toutes sont résolubles (et que couleurs/compteurs sont corrects).
 
 ## 🛠️ Technologies
 
