@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="parent-dashboard.css">
     <link rel="stylesheet" href="achievements.css">
     <link rel="stylesheet" href="learning-coach.css">
+    <link rel="stylesheet" href="challenges.css">
 
     <!-- ===== PWA ===== -->
     <link rel="manifest" href="./manifest.json">
@@ -62,6 +63,21 @@
         <p class="level-map-progress" id="levelMapProgress" aria-live="polite"></p>
         <div class="level-map-grid" id="levelMapGrid"></div>
         <p class="level-map-legend">⭐ Niveau terminé · 🔒 À découvrir</p>
+    </section>
+</div>
+
+<!-- ── DÉFIS SPÉCIAUX ───────────────────────────────────────── -->
+<div class="challenge-overlay" id="challengeOverlay" aria-hidden="true">
+    <section class="challenge-panel" role="dialog" aria-modal="true" aria-labelledby="challengeTitle">
+        <button class="challenge-close" id="closeChallenges" type="button" aria-label="Fermer les défis">✕</button>
+        <div class="challenge-heading">🏅</div>
+        <h2 id="challengeTitle">Choisis ton défi</h2>
+        <p class="challenge-intro">Trois façons de tester ta stratégie. Ta progression classique reste intacte.</p>
+        <div class="challenge-options">
+            <button type="button" class="challenge-option" data-challenge="precision"><strong>🎯 Défi précision</strong><span>Termine le niveau avec un nombre limité de coups.</span></button>
+            <button type="button" class="challenge-option" data-challenge="noHint"><strong>🧠 Défi mémoire</strong><span>Résous le puzzle sans utiliser d’indice.</span></button>
+            <button type="button" class="challenge-option" data-challenge="noUndo"><strong>💪 Défi courage</strong><span>Joue sans annuler de déplacement.</span></button>
+        </div>
     </section>
 </div>
 
@@ -143,6 +159,12 @@
         <span class="chrono-time" id="chronoDisplay">00:00</span>
     </div>
 
+    <div class="challenge-banner" id="challengeBanner" aria-live="polite">
+        <span id="challengeBannerText"></span>
+        <button type="button" id="challengeRetry" style="display:none">↻ Réessayer</button>
+        <button type="button" id="challengeQuit">Quitter le défi</button>
+    </div>
+
     <!-- Banner blocage -->
     <div class="deadlock-banner" id="deadlockBanner">
         ⚠️ Aucun coup possible ! Utilise ↩ Annuler ou 💡 Indice.
@@ -166,6 +188,7 @@
             ↩ Annuler (<span id="undoLeft">3</span>)
         </button>
         <button class="btn-restart btn-hint" id="hintBtn">💡 Indice</button>
+        <button class="btn-restart btn-challenge" id="openChallenges">🏅 Défis</button>
         <button class="btn-restart" id="restartBtn">🔄 Recommencer</button>
         <button class="btn-restart btn-mute" id="muteBtn">🔇 Muet</button>
         <button class="btn-restart btn-mode-switch" id="modeSwitchBtn">🎮 Mode</button>

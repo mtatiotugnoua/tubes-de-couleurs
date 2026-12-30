@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'tubes-couleurs-v8';
+const CACHE_NAME = 'tubes-couleurs-v9';
 const CACHE_PREFIX = 'tubes-couleurs-';
 
 const PRECACHE = [
@@ -10,6 +10,7 @@ const PRECACHE = [
   './parent-dashboard.css',
   './achievements.css',
   './learning-coach.css',
+  './challenges.css',
   './game.js',
   './manifest.json',
   './icon-192.png',
