@@ -125,6 +125,71 @@ function countTreasures() {
 }
 
 // ─────────────────────────────────────────────────────────────────
+//  PIÈCES & TROPHÉES (Phase 4 — gamification)
+//  Les pièces sont DÉRIVÉES des étoiles déjà gagnées et des défis
+//  réussis : rien de nouveau n'est stocké, donc aucun risque pour les
+//  sauvegardes et aucun risque de double comptage à la rejouabilité.
+// ─────────────────────────────────────────────────────────────────
+const COINS_PER_STAR = 10;   // par étoile de niveau (et par mode)
+const COINS_PER_CHALLENGE = 15;
+
+const TROPHIES = [
+    { name: 'Débutant', emoji: '🎖️', min: 0 },
+    { name: 'Bronze',   emoji: '🥉', min: 150 },
+    { name: 'Argent',   emoji: '🥈', min: 400 },
+    { name: 'Or',       emoji: '🥇', min: 800 },
+    { name: 'Platine',  emoji: '🏆', min: 1400 },
+];
+
+// Meilleur nombre d'étoiles obtenu pour un niveau, tous modes confondus.
+function maxStarsForLevel(index) {
+    const modes = loadProgress().modes || {};
+    let best = 0;
+    ['baby', 'adventure', 'champion'].forEach(m => {
+        const r = modes[m] && modes[m].levels && modes[m].levels[index];
+        if (r) best = Math.max(best, r.stars || 0);
+    });
+    return best;
+}
+
+// Total de pièces : étoiles de chaque niveau terminé (par mode) + défis.
+function computeTotalCoins() {
+    const progress = loadProgress();
+    const modes = progress.modes || {};
+    let coins = 0;
+    ['baby', 'adventure', 'champion'].forEach(m => {
+        const levels = (modes[m] && modes[m].levels) || {};
+        Object.keys(levels).forEach(key => {
+            if (!/^\d+$/.test(key) || !levels[key]) return;
+            coins += (levels[key].stars || 0) * COINS_PER_STAR;
+        });
+    });
+    const challengeWins = Object.values(progress.challenges || {})
+        .reduce((sum, item) => sum + (item.wins || 0), 0);
+    coins += challengeWins * COINS_PER_CHALLENGE;
+    return coins;
+}
+
+// Palier de trophée courant et palier suivant (pour la barre de progression).
+function getTrophy(coins) {
+    let current = TROPHIES[0], next = null;
+    for (let i = 0; i < TROPHIES.length; i++) {
+        if (coins >= TROPHIES[i].min) { current = TROPHIES[i]; next = TROPHIES[i + 1] || null; }
+    }
+    return { current, next };
+}
+
+// Un monde est « parfait » si ses 4 niveaux sont à 3 étoiles (tous modes).
+function hasPerfectWorld() {
+    return WORLDS.some(w => {
+        for (let i = w.start; i <= w.end; i++) {
+            if (maxStarsForLevel(i) < 3) return false;
+        }
+        return true;
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────
 //  ÉTAT DU JEU (core — inchangé)
 // ─────────────────────────────────────────────────────────────────
 let tubes           = [];
@@ -474,7 +539,10 @@ function getAchievementList() {
         { id: 'baby10', icon: '🍼', name: 'Ami des couleurs', description: 'Terminer les 10 niveaux Bébé', earned: modeCompleted.baby >= 10 },
         { id: 'adventure20', icon: '🌊', name: 'Maître des océans', description: 'Terminer les 20 niveaux Aventure', earned: modeCompleted.adventure >= 20 },
         { id: 'champion20', icon: '🏆', name: 'Champion légendaire', description: 'Terminer les 20 niveaux Champion', earned: modeCompleted.champion >= 20 },
-        { id: 'challenge3', icon: '🥇', name: 'Maître des défis', description: 'Réussir 3 défis spéciaux', earned: Object.values(progress.challenges || {}).reduce((sum, item) => sum + (item.wins || 0), 0) >= 3 }
+        { id: 'challenge3', icon: '🥇', name: 'Maître des défis', description: 'Réussir 3 défis spéciaux', earned: Object.values(progress.challenges || {}).reduce((sum, item) => sum + (item.wins || 0), 0) >= 3 },
+        { id: 'treasuresAll', icon: '🧰', name: 'Chasseur de trésors', description: 'Découvrir les 20 trésors', earned: countTreasures() >= 20 },
+        { id: 'coins500', icon: '💰', name: 'Petite fortune', description: 'Gagner 500 pièces', earned: computeTotalCoins() >= 500 },
+        { id: 'worldPerfect', icon: '🌟', name: 'Monde parfait', description: 'Obtenir 3 étoiles sur tout un monde', earned: hasPerfectWorld() }
     ];
 }
 
@@ -500,11 +568,58 @@ function renderAchievements() {
     });
 }
 
+function renderRewards() {
+    const panel = _el('rewardsPanel');
+    if (!panel) return;
+    const coins = computeTotalCoins();
+    const { current, next } = getTrophy(coins);
+    panel.innerHTML = '';
+
+    const wallet = document.createElement('div');
+    wallet.className = 'reward-wallet';
+    const coinIcon = document.createElement('span');
+    coinIcon.className = 'reward-coin-icon';
+    coinIcon.textContent = '💰';
+    const coinVal = document.createElement('strong');
+    coinVal.textContent = coins + ' pièces';
+    wallet.append(coinIcon, coinVal);
+
+    const trophy = document.createElement('div');
+    trophy.className = 'reward-trophy';
+    const tIcon = document.createElement('span');
+    tIcon.className = 'reward-trophy-icon';
+    tIcon.textContent = current.emoji;
+    const tName = document.createElement('span');
+    tName.className = 'reward-trophy-name';
+    tName.textContent = 'Trophée ' + current.name;
+    trophy.append(tIcon, tName);
+
+    const track = document.createElement('div');
+    track.className = 'reward-track';
+    const fill = document.createElement('div');
+    fill.className = 'reward-fill';
+    const hint = document.createElement('span');
+    hint.className = 'reward-next';
+    if (next) {
+        const span = next.min - current.min;
+        const done = coins - current.min;
+        fill.style.width = Math.max(0, Math.min(100, done / span * 100)) + '%';
+        hint.textContent = (next.min - coins) + ' pièces avant ' + next.emoji + ' ' + next.name;
+    } else {
+        fill.style.width = '100%';
+        hint.textContent = 'Palier maximal atteint, bravo !';
+    }
+    track.appendChild(fill);
+
+    panel.append(wallet, trophy, track, hint);
+}
+
 function renderParentDashboard() {
     renderProfileSelector();
     const target = _el('parentStats');
     if (!target) return;
     const stats = getProfileStatistics();
+    renderRewards();
     renderAchievements();
     target.innerHTML = '';
     const cards = [
@@ -1659,6 +1774,13 @@ function showWin() {
         } else {
             treasureEl.style.display = 'none';
         }
+    }
+
+    // Pièces gagnées sur ce niveau (Phase 4)
+    const coinsEl = _el('winCoins');
+    if (coinsEl) {
+        const gained = activeChallenge ? COINS_PER_CHALLENGE : stars * COINS_PER_STAR;
+        coinsEl.textContent = '💰 +' + gained + ' pièces';
     }
 
     // Coups + nouveau record
