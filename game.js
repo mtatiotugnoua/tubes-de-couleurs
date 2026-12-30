@@ -321,7 +321,8 @@ function getAchievementList() {
         { id: 'perfect', icon: '💎', name: 'Perfection', description: 'Obtenir 3 étoiles sur un niveau', earned: perfect >= 1 },
         { id: 'baby10', icon: '🍼', name: 'Ami des couleurs', description: 'Terminer les 10 niveaux Bébé', earned: modeCompleted.baby >= 10 },
         { id: 'adventure20', icon: '🌊', name: 'Maître des océans', description: 'Terminer les 20 niveaux Aventure', earned: modeCompleted.adventure >= 20 },
-        { id: 'champion20', icon: '🏆', name: 'Champion légendaire', description: 'Terminer les 20 niveaux Champion', earned: modeCompleted.champion >= 20 }
+        { id: 'champion20', icon: '🏆', name: 'Champion légendaire', description: 'Terminer les 20 niveaux Champion', earned: modeCompleted.champion >= 20 },
+        { id: 'challenge3', icon: '🥇', name: 'Maître des défis', description: 'Réussir 3 défis spéciaux', earned: Object.values(progress.challenges || {}).reduce((sum, item) => sum + (item.wins || 0), 0) >= 3 }
     ];
 }
 
@@ -1125,14 +1126,14 @@ function handleTubeClick(index) {
             pour(from, index);
             moveCount++;
             streak++;
-            if (activeChallenge && activeChallenge.maxMoves && moveCount > activeChallenge.maxMoves) {
-                failChallenge();
-                return;
-            }
             updateUI();
             updateUndoBtn();
             renderTubes();
             playSound('pour');
+            if (activeChallenge && activeChallenge.maxMoves && moveCount > activeChallenge.maxMoves) {
+                failChallenge();
+                return;
+            }
 
             // Retour pédagogique : valoriser une stratégie observable.
             if (isComplete(tubes[index])) {
@@ -1453,6 +1454,7 @@ function startChallenge(id) {
     };
     hideChallengeSelector();
     setMode(currentMode);
+    if (id === 'noUndo') maxUndos = 0;
     initGame();
     updateChallengeUI();
     showCoachMessage('Nouveau défi !', definition.description + (activeChallenge.maxMoves ? ' Limite : ' + activeChallenge.maxMoves + ' coups.' : ''), 'Stratégie et concentration');
@@ -1501,6 +1503,7 @@ function restartChallenge() {
 function endChallenge(restart) {
     if (!activeChallenge) return;
     activeChallenge = null;
+    setMode(currentMode);
     updateChallengeUI();
     if (restart) initGame();
 }
