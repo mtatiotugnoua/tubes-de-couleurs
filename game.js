@@ -72,6 +72,7 @@ let maxUndos     = 3;  // ajusté par setMode() : bébé=∞, aventure=3, champi
 
 // ── Mode ──────────────────────────────────────────────────────────
 let currentMode = 'adventure'; // 'baby' | 'adventure' | 'champion'
+let gameStarted = false;       // vrai dès qu'un mode a été choisi (init faite)
 
 // ── Combo (aventure) ─────────────────────────────────────────────
 let streak = 0;
@@ -268,6 +269,88 @@ function addChildProfile() {
     input.value = '';
     feedback.textContent = 'Profil créé. Tu peux maintenant le sélectionner.';
     switchProfile(id);
+}
+
+/* ─── Export / Import de sauvegarde ─────────────────────────────────
+   Permet de transférer les profils et la progression entre appareils, et
+   de se prémunir d'une perte de données. Tout reste local : aucun envoi. */
+function exportData() {
+    const feedback = _el('profileFeedback');
+    try {
+        const payload = {
+            app: 'tubes-de-couleurs',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            profiles: getProfiles(),
+            active: activeProfileId,
+            progress: {}
+        };
+        getProfiles().forEach(profile => {
+            const key = profile.id === 'default' ? LS_KEY : LS_KEY + '_' + profile.id;
+            const raw = localStorage.getItem(key);
+            if (raw) payload.progress[profile.id] = raw;
+        });
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'tubes-couleurs-sauvegarde.json';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        if (feedback) feedback.textContent = 'Sauvegarde exportée.';
+    } catch (_) {
+        if (feedback) feedback.textContent = "Échec de l'export.";
+    }
+}
+
+function importData(file) {
+    const feedback = _el('profileFeedback');
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const data = JSON.parse(reader.result);
+            if (!data || data.app !== 'tubes-de-couleurs' || !Array.isArray(data.profiles)) {
+                throw new Error('format');
+            }
+            // Profils valides uniquement (id + nom), plafonnés à 6.
+            const profiles = data.profiles
+                .filter(p => p && typeof p.id === 'string' && typeof p.name === 'string')
+                .slice(0, 6);
+            if (!profiles.length) throw new Error('profiles');
+            localStorage.setItem(PROFILE_KEY, JSON.stringify(profiles));
+
+            // Progression par profil : on ne réécrit qu'un JSON objet valide.
+            const progress = data.progress || {};
+            Object.keys(progress).forEach(profileId => {
+                try {
+                    const obj = JSON.parse(progress[profileId]);
+                    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+                        const key = profileId === 'default' ? LS_KEY : LS_KEY + '_' + profileId;
+                        localStorage.setItem(key, JSON.stringify(obj));
+                    }
+                } catch (_) { /* profil ignoré si corrompu */ }
+            });
+
+            const active = profiles.some(p => p.id === data.active) ? data.active : profiles[0].id;
+            localStorage.setItem(PROFILE_KEY + '_active', active);
+            activeProfileId = active;
+            _progressCache = null;
+
+            initializeProfiles();
+            renderProfileSelector();
+            renderParentDashboard();
+            const store = getModeStore();
+            currentLevel = Math.min(store.maxUnlocked || 0, currentMode === 'baby' ? 9 : LEVELS.length - 1);
+            initGame();
+            if (feedback) feedback.textContent = 'Sauvegarde importée avec succès.';
+        } catch (_) {
+            if (feedback) feedback.textContent = 'Fichier de sauvegarde invalide.';
+        }
+    };
+    reader.onerror = () => { if (feedback) feedback.textContent = 'Lecture du fichier impossible.'; };
+    reader.readAsText(file);
 }
 
 function getProfileStatistics() {
@@ -471,11 +554,10 @@ function getBestScore(level) {
 // ─────────────────────────────────────────────────────────────────
 //  GESTION DES MODES
 // ─────────────────────────────────────────────────────────────────
-function setMode(mode) {
-    currentMode = mode;
-    document.body.dataset.mode = mode;
-
-    // ── Taille des tubes ──────────────────────────────────────────
+// Calcule la taille des tubes selon le mode et la largeur de fenêtre.
+// Extrait de setMode() pour pouvoir être rejoué au redimensionnement.
+function applyTubeSizing() {
+    const mode     = currentMode;
     const isMobile = window.innerWidth <= 480;
     const slotSize = (mode === 'baby' && !isMobile) ? 66 : (isMobile ? 44 : 54);
     const rimSize  = Math.round(slotSize * 0.89);
@@ -484,6 +566,14 @@ function setMode(mode) {
     root.style.setProperty('--slot-size', `${slotSize}px`);
     root.style.setProperty('--tube-rim',  `${rimSize}px`);
     root.style.setProperty('--tube-gap',  `${gapSize}px`);
+}
+
+function setMode(mode) {
+    currentMode = mode;
+    document.body.dataset.mode = mode;
+
+    // ── Taille des tubes (recalculée aussi au redimensionnement) ──
+    applyTubeSizing();
 
     // ── Règles d'annulation par mode ──────────────────────────────
     //   Bébé     : illimité (on ne punit pas l'enfant)
@@ -1541,8 +1631,40 @@ document.addEventListener('DOMContentLoaded', () => {
             // Reprendre au dernier niveau débloqué de CE mode
             const unlocked = getModeStore().maxUnlocked || 0;
             currentLevel = Math.min(unlocked, LEVELS.length - 1);
+            gameStarted = true;
             initGame(); // initGame() plafonnera à 9 si mode bébé
         });
+    });
+
+    // ── Responsive : recalcul des tailles au redimensionnement / rotation ──
+    let _resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(_resizeTimer);
+        _resizeTimer = setTimeout(() => {
+            applyTubeSizing();
+            renderTubes();
+            if (currentMode === 'baby' && currentLevel === 0) positionTutorialArrow();
+        }, 150);
+    });
+    window.addEventListener('orientationchange', () => {
+        setTimeout(() => { applyTubeSizing(); renderTubes(); }, 300);
+    });
+
+    // ── Échap ferme les overlays (cohérence d'accessibilité) ──
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (_el('challengeOverlay').classList.contains('visible')) { hideChallengeSelector(); return; }
+        // Le sélecteur de mode ne se ferme à Échap qu'une fois le jeu démarré.
+        if (gameStarted && _el('modeOverlay').classList.contains('visible')) hideModeSelector();
+    });
+
+    // ── Export / Import de sauvegarde ──
+    _el('exportDataBtn').addEventListener('click', exportData);
+    _el('importDataBtn').addEventListener('click', () => _el('importFileInput').click());
+    _el('importFileInput').addEventListener('change', event => {
+        const file = event.target.files && event.target.files[0];
+        if (file) importData(file);
+        event.target.value = '';
     });
 
     // Défis spéciaux

@@ -96,6 +96,12 @@
                 <button id="addProfileBtn" type="button">＋ Ajouter</button>
             </div>
             <p class="profile-feedback" id="profileFeedback" aria-live="polite"></p>
+            <div class="profile-backup">
+                <button id="exportDataBtn" type="button" class="backup-btn">⬇️ Exporter la sauvegarde</button>
+                <button id="importDataBtn" type="button" class="backup-btn">⬆️ Importer une sauvegarde</button>
+                <input id="importFileInput" type="file" accept="application/json,.json" hidden aria-hidden="true">
+            </div>
+            <p class="profile-backup-note">Transférez profils et progression entre appareils. Les données restent locales.</p>
         </div>
         <div class="parent-stats" id="parentStats" aria-live="polite"></div>
         <section class="achievement-section" aria-labelledby="achievementTitle">

@@ -14,6 +14,10 @@
 .profile-create input{min-width:0;flex:1}
 .profile-create button{border:0;border-radius:10px;padding:9px 13px;background:#ffe27a;color:#382b00;font-weight:800;cursor:pointer}
 .profile-feedback{min-height:1.2em;margin-top:7px;color:#ffe27a;font-size:.78rem}
+.profile-backup{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.backup-btn{flex:1 1 auto;min-height:40px;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:.8rem;cursor:pointer;transition:background .15s ease}
+.backup-btn:hover{background:rgba(255,255,255,.2)}
+.profile-backup-note{margin-top:7px;color:rgba(255,255,255,.55);font-size:.72rem;line-height:1.45}
 .parent-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
 .parent-stat-card{display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;min-height:82px;padding:10px 5px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.09);text-align:center}
 .parent-stat-card strong{font-size:1.15rem;color:#ffe27a}

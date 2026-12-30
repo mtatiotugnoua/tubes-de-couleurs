@@ -28,6 +28,8 @@ PWA installable qui fonctionne hors ligne.
 - Compétences mises en avant : observation, regroupement, anticipation et gestion de l’espace
 - Nouveau badge annoncé dans l’écran de victoire lorsqu’un objectif est atteint
 - Profils et progression conservés séparément sur l’appareil utilisé
+- Export / import de la sauvegarde (JSON) pour transférer entre appareils
+- Interface responsive recalculée au redimensionnement et à la rotation
 - Accès aux niveaux verrouillés empêché jusqu’à la réussite du niveau précédent
 - Étoiles ⭐ par niveau selon le nombre de coups
 - Indice 💡 intelligent (suggère un coup utile : compléter un tube, libérer de la place…)
