@@ -452,6 +452,8 @@ body[data-mode="baby"] .tube-wrapper.selected {
     margin-bottom: 6px;
 }
 
+.win-coins { color: #c77d00; font-weight: 800; font-size: 1.05rem; margin: 2px 0 14px; }
+
 .win-score { font-size: 1.1rem; color: #333; margin-bottom: 4px; }
 .win-score strong { color: #7c3aed; font-size: 1.3rem; }
 .win-optimal { font-size: .85rem; color: #888; margin-left: 6px; }

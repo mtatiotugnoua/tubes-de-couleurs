@@ -18,6 +18,17 @@
 .backup-btn{flex:1 1 auto;min-height:40px;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:.8rem;cursor:pointer;transition:background .15s ease}
 .backup-btn:hover{background:rgba(255,255,255,.2)}
 .profile-backup-note{margin-top:7px;color:rgba(255,255,255,.55);font-size:.72rem;line-height:1.45}
+/* ── Récompenses (pièces & trophée) ── */
+.rewards-panel{margin:16px 0 4px;padding:14px 16px;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:linear-gradient(135deg,rgba(255,211,42,.16),rgba(124,58,237,.16))}
+.reward-wallet{display:flex;align-items:center;gap:9px}
+.reward-coin-icon{font-size:1.5rem}
+.reward-wallet strong{color:#ffe27a;font-size:1.35rem}
+.reward-trophy{display:flex;align-items:center;gap:9px;margin-top:9px}
+.reward-trophy-icon{font-size:1.35rem}
+.reward-trophy-name{font-weight:700;font-size:.92rem}
+.reward-track{height:9px;margin-top:11px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.15)}
+.reward-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd32a,#ff7f50);transition:width .4s ease}
+.reward-next{display:block;margin-top:7px;font-size:.74rem;color:rgba(255,255,255,.72)}
 .parent-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
 .parent-stat-card{display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;min-height:82px;padding:10px 5px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.09);text-align:center}
 .parent-stat-card strong{font-size:1.15rem;color:#ffe27a}
@@ -29,4 +40,4 @@
 .parent-note{margin-top:16px;color:rgba(255,255,255,.6);font-size:.75rem;line-height:1.5}
 .parent-close:focus-visible,.profile-tools button:focus-visible,.profile-tools select:focus-visible,.profile-tools input:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
 @media(max-width:420px){.parent-stats{gap:6px}.parent-stat-card{min-height:74px}.parent-stat-card strong{font-size:1rem}.parent-stat-card span{font-size:.62rem}.profile-create{flex-direction:column}}
-@media(prefers-reduced-motion:reduce){.parent-overlay,.parent-progress-fill{transition:none}}
+@media(prefers-reduced-motion:reduce){.parent-overlay,.parent-progress-fill,.reward-fill{transition:none}}
