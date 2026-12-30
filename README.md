@@ -20,6 +20,7 @@ PWA installable qui fonctionne hors ligne.
 - Carte de progression visuelle : niveaux débloqués, terminés et étoiles gagnées
 - Espace parents avec profils locaux et statistiques par mode
 - Collection de 8 badges qui récompensent les progrès et les niveaux terminés
+- Défis spéciaux : défi précision avec limite de coups, défi mémoire sans indice et défi courage sans annulation
 - Coach pédagogique : les indices expliquent l’intérêt du déplacement proposé
 - Retours encourageants après un tube complété, un tube libéré ou un coup invalide
 - Compétences mises en avant : observation, regroupement, anticipation et gestion de l’espace
