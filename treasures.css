@@ -1,0 +1,31 @@
+/* ===== COLLECTION DE TRÉSORS ===== */
+.btn-treasure-open{width:38px;height:38px;font-size:1rem;border-radius:12px;flex:0 0 auto}
+
+.treasure-overlay{position:fixed;inset:0;z-index:660;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,35,.84);backdrop-filter:blur(9px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease}
+.treasure-overlay.visible{opacity:1;visibility:visible;pointer-events:auto}
+.treasure-panel{position:relative;width:min(560px,100%);max-height:min(84vh,760px);overflow-y:auto;padding:30px clamp(16px,4vw,34px) 26px;border:1px solid rgba(255,255,255,.2);border-radius:26px;background:linear-gradient(150deg,#123a5c,#20205e 58%,#3b176c);color:#fff;text-align:center;box-shadow:0 25px 80px rgba(0,0,0,.45)}
+.treasure-close{position:absolute;top:12px;right:14px;width:38px;height:38px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:1.15rem;cursor:pointer}
+.treasure-heading{font-size:2.4rem;margin-bottom:4px}
+.treasure-panel h2{font-size:1.65rem;margin-bottom:6px}
+.treasure-intro{color:rgba(255,255,255,.72);font-size:.9rem;line-height:1.5}
+.treasure-progress{margin:14px 0;color:#ffe97a;font-weight:700;font-size:.9rem}
+
+.treasure-grid{display:flex;flex-direction:column;gap:12px;text-align:left}
+.treasure-world{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;background:var(--world-bg,rgba(255,255,255,.07))}
+.treasure-world::before{content:'';position:absolute;inset:0;background:rgba(6,12,34,.45);z-index:0}
+.treasure-world-head,.treasure-items{position:relative;z-index:1}
+.treasure-world-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.treasure-world-emoji{font-size:1.4rem}
+.treasure-world-name{font-weight:800;font-size:.95rem;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.55)}
+.treasure-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.treasure-cell{display:flex;align-items:center;justify-content:center;min-height:60px;border:1px solid rgba(255,255,255,.22);border-radius:14px;font-size:1.9rem;background:rgba(255,255,255,.1)}
+.treasure-cell.earned{background:rgba(255,233,122,.16);border-color:rgba(255,233,122,.5);animation:treasurePop .35s cubic-bezier(.34,1.56,.64,1) both}
+.treasure-cell.locked{opacity:.5;filter:grayscale(.6);font-size:1.4rem;color:rgba(255,255,255,.6)}
+
+/* Trésor révélé à l'écran de victoire */
+.win-treasure{background:linear-gradient(135deg,#42d6c4,#3DBEFF);color:#06243a;font-weight:800;font-size:1rem;padding:9px 20px;border-radius:50px;display:inline-block;margin:6px 0 12px;animation:treasurePop .4s cubic-bezier(.34,1.56,.64,1) both}
+
+@keyframes treasurePop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.treasure-cell:focus-visible,.treasure-close:focus-visible,.btn-treasure-open:focus-visible{outline:3px solid #ffe97a;outline-offset:3px}
+@media(max-width:420px){.treasure-items{gap:6px}.treasure-cell{min-height:52px;font-size:1.6rem}.treasure-world-name{font-size:.86rem}}
+@media(prefers-reduced-motion:reduce){.treasure-overlay,.treasure-cell.earned,.win-treasure{transition:none;animation:none}}

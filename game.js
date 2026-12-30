@@ -76,6 +76,55 @@ function worldOfLevel(index) {
 }
 
 // ─────────────────────────────────────────────────────────────────
+//  TRÉSORS — un objet à collectionner par niveau (4 par monde)
+//  Débloqué dès que le niveau est terminé (dans n'importe quel mode).
+//  Rien de nouveau n'est stocké : la collection se déduit des niveaux
+//  terminés, donc aucun risque pour les sauvegardes existantes.
+// ─────────────────────────────────────────────────────────────────
+const TREASURES = [
+    [ // 🌱 Jardin des Couleurs
+        { emoji: '🌸', name: 'Fleur de cerisier' }, { emoji: '🍀', name: 'Trèfle porte-bonheur' },
+        { emoji: '🌻', name: 'Tournesol doré' },    { emoji: '🦋', name: 'Papillon arc-en-ciel' },
+    ],
+    [ // 🌊 Océan Magique
+        { emoji: '🐚', name: 'Coquillage nacré' },  { emoji: '🐠', name: 'Poisson tropical' },
+        { emoji: '🦀', name: 'Crabe des récifs' },  { emoji: '🐙', name: 'Pieuvre malicieuse' },
+    ],
+    [ // 🌳 Forêt Enchantée
+        { emoji: '🍄', name: 'Champignon magique' },{ emoji: '🌰', name: 'Gland doré' },
+        { emoji: '🦉', name: 'Hibou sage' },        { emoji: '🦌', name: 'Cerf enchanté' },
+    ],
+    [ // 💎 Royaume des Cristaux
+        { emoji: '💠', name: 'Cristal bleu' },      { emoji: '🔮', name: 'Boule de voyance' },
+        { emoji: '💎', name: 'Diamant pur' },       { emoji: '👑', name: 'Couronne royale' },
+    ],
+    [ // 🌌 Galaxie des Couleurs
+        { emoji: '⭐', name: 'Étoile filante' },    { emoji: '🪐', name: 'Planète aux anneaux' },
+        { emoji: '☄️', name: 'Comète lumineuse' },  { emoji: '🌟', name: 'Astre légendaire' },
+    ],
+];
+
+function treasureForLevel(index) {
+    const world = worldOfLevel(index);
+    return TREASURES[world.id][index - world.start];
+}
+
+// Un niveau est « collecté » s'il est terminé dans l'un des trois modes.
+function isLevelCompletedAnyMode(index) {
+    const modes = loadProgress().modes || {};
+    return ['baby', 'adventure', 'champion']
+        .some(m => modes[m] && modes[m].levels && modes[m].levels[index]);
+}
+
+function countTreasures() {
+    let earned = 0;
+    for (let i = 0; i < LEVELS.length; i++) {
+        if (isLevelCompletedAnyMode(i)) earned++;
+    }
+    return earned;
+}
+
+// ─────────────────────────────────────────────────────────────────
 //  ÉTAT DU JEU (core — inchangé)
 // ─────────────────────────────────────────────────────────────────
 let tubes           = [];
@@ -1011,6 +1060,71 @@ function hideLevelMap() {
     if (trigger) trigger.focus();
 }
 
+// ─────────────────────────────────────────────────────────────────
+//  COLLECTION DE TRÉSORS
+// ─────────────────────────────────────────────────────────────────
+function renderTreasures() {
+    const grid = _el('treasureGrid');
+    const progress = _el('treasureProgress');
+    if (!grid || !progress) return;
+    const earned = countTreasures();
+    progress.textContent = earned + ' / ' + LEVELS.length + ' trésors découverts';
+    grid.innerHTML = '';
+
+    WORLDS.forEach(world => {
+        const section = document.createElement('section');
+        section.className = 'treasure-world';
+        section.style.setProperty('--world-bg', world.bg);
+
+        const head = document.createElement('div');
+        head.className = 'treasure-world-head';
+        const emoji = document.createElement('span');
+        emoji.className = 'treasure-world-emoji';
+        emoji.textContent = world.emoji;
+        const name = document.createElement('span');
+        name.className = 'treasure-world-name';
+        name.textContent = world.name;
+        head.append(emoji, name);
+
+        const items = document.createElement('div');
+        items.className = 'treasure-items';
+        for (let i = world.start; i <= world.end; i++) {
+            const treasure = treasureForLevel(i);
+            const got = isLevelCompletedAnyMode(i);
+            const cell = document.createElement('div');
+            cell.className = 'treasure-cell' + (got ? ' earned' : ' locked');
+            cell.textContent = got ? treasure.emoji : '❓';
+            cell.title = got ? treasure.name : 'Trésor à découvrir';
+            cell.setAttribute('aria-label', got
+                ? ('Trésor obtenu : ' + treasure.name)
+                : ('Trésor du niveau ' + (i + 1) + ', à découvrir'));
+            items.appendChild(cell);
+        }
+
+        section.append(head, items);
+        grid.appendChild(section);
+    });
+}
+
+function showTreasures() {
+    renderTreasures();
+    const overlay = _el('treasureOverlay');
+    if (!overlay) return;
+    overlay.classList.add('visible');
+    overlay.setAttribute('aria-hidden', 'false');
+    const closeBtn = _el('closeTreasures');
+    if (closeBtn) closeBtn.focus();
+}
+
+function hideTreasures() {
+    const overlay = _el('treasureOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('visible');
+    overlay.setAttribute('aria-hidden', 'true');
+    const trigger = _el('openTreasures');
+    if (trigger) trigger.focus();
+}
+
 function updateNavigationButtons() {
     const previous = _el('prevLevel');
     const next = _el('nextLevel');
@@ -1509,6 +1623,7 @@ function showWin() {
     const prevBest  = getBestScore(currentLevel);
     const isNewBest = prevBest !== null && moveCount < prevBest;
     const earnedBefore = new Set(getAchievementList().filter(item => item.earned).map(item => item.id));
+    const hadTreasureBefore = isLevelCompletedAnyMode(currentLevel);
 
     if (!activeChallenge) saveProgress(currentLevel, stars, moveCount);
     const newBadge = getAchievementList().find(item => item.earned && !earnedBefore.has(item.id));
@@ -1532,6 +1647,19 @@ function showWin() {
     if (activeChallenge) msg += ' 🏅 Défi réussi : ' + activeChallenge.title + ' !';
     if (newBadge) msg += ' 🏅 Nouveau badge : ' + newBadge.name + ' !';
     _el('winMessage').textContent = msg;
+
+    // Trésor du niveau (hors défi : seuls les niveaux terminés en donnent un)
+    const treasureEl = _el('winTreasure');
+    if (treasureEl) {
+        if (!activeChallenge) {
+            const treasure = treasureForLevel(currentLevel);
+            treasureEl.textContent = (hadTreasureBefore ? '🎁 Trésor : ' : '🎁 Nouveau trésor : ')
+                + treasure.emoji + ' ' + treasure.name;
+            treasureEl.style.display = 'block';
+        } else {
+            treasureEl.style.display = 'none';
+        }
+    }
 
     // Coups + nouveau record
     _el('winMoves').textContent   = moveCount;
@@ -1793,6 +1921,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && _el('levelMapOverlay').classList.contains('visible')) hideLevelMap();
+    });
+
+    // Collection de trésors
+    _el('openTreasures').addEventListener('click', showTreasures);
+    _el('closeTreasures').addEventListener('click', hideTreasures);
+    _el('treasureOverlay').addEventListener('click', event => {
+        if (event.target === _el('treasureOverlay')) hideTreasures();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && _el('treasureOverlay').classList.contains('visible')) hideTreasures();
     });
 
     // Chrono toggle (champion)
