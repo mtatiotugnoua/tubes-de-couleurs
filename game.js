@@ -309,6 +309,57 @@ const CHALLENGE_TYPES = {
 // ── Sourdine ──────────────────────────────────────────────────────
 let muted = false;
 
+// ── Réglages (Phase 6) : sons, animations, contraste élevé ────────
+const SETTINGS_KEY = 'tubeColorGame_settings';
+let settings = { sound: true, animations: true, highContrast: false };
+
+function loadSettings() {
+    try {
+        const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+            settings = Object.assign(settings, stored);
+        } else {
+            // Compat : ancienne sourdine stockée dans la progression
+            try { if (loadProgress().muted === true) settings.sound = false; } catch (_) {}
+        }
+    } catch (_) { /* valeurs par défaut */ }
+    applySettings();
+}
+
+function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+}
+
+function applySettings() {
+    muted = !settings.sound;
+    document.body.classList.toggle('anim-off', !settings.animations);
+    document.body.classList.toggle('high-contrast', settings.highContrast);
+    const mb = _el('muteBtn');
+    if (mb) mb.textContent = muted ? '🔊 Son' : '🔇 Muet';
+    const ss = _el('setSound');    if (ss) ss.checked = settings.sound;
+    const sa = _el('setAnim');     if (sa) sa.checked = settings.animations;
+    const sc = _el('setContrast'); if (sc) sc.checked = settings.highContrast;
+}
+
+function showSettings() {
+    applySettings();
+    const overlay = _el('settingsOverlay');
+    if (!overlay) return;
+    overlay.classList.add('visible');
+    overlay.setAttribute('aria-hidden', 'false');
+    const first = _el('setSound');
+    if (first) first.focus();
+}
+
+function hideSettings() {
+    const overlay = _el('settingsOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('visible');
+    overlay.setAttribute('aria-hidden', 'true');
+    const trigger = _el('openSettings');
+    if (trigger) trigger.focus();
+}
+
 // ── Cache localStorage (évite un JSON.parse par sauvegarde) ──────
 let _progressCache = null;
 
@@ -1044,11 +1095,9 @@ function isComplete(tube) {
 //  SOURDINE
 // ─────────────────────────────────────────────────────────────────
 function toggleMute() {
-    muted = !muted;
-    const btn = _el('muteBtn');
-    if (btn) btn.textContent = muted ? '🔊 Son' : '🔇 Muet';
-    loadProgress().muted = muted;
-    persistProgress();
+    settings.sound = !settings.sound;
+    saveSettings();
+    applySettings();
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1588,6 +1637,7 @@ function playSolutionStep(solution, index) {
 //  MINI-CONFETTIS (bébé — après chaque bon coup)
 // ─────────────────────────────────────────────────────────────────
 function miniConfetti(tubeIndex) {
+    if (!settings.animations) return; // mode calme
     const el = document.querySelector(`.tube-wrapper[data-index="${tubeIndex}"]`);
     if (!el) return;
     const r  = el.getBoundingClientRect();
@@ -1964,6 +2014,7 @@ function hideWin() {
 //  CONFETTIS
 // ─────────────────────────────────────────────────────────────────
 function launchConfetti(count = 70) {
+    if (!settings.animations) return; // mode calme
     const pal = ['#FF4757','#3DBEFF','#2ED573','#FFD32A','#B47BFF','#FF7F50','#FF6B9D','#00D2D3','#A3CB38'];
     for (let i = 0; i < count; i++) {
         const p   = document.createElement('div');
@@ -2075,13 +2126,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Initialiser les profils avant de charger la progression du joueur actif
     initializeProfiles();
-    // Restaurer la sourdine depuis localStorage
-    const saved = loadProgress();
-    if (saved.muted) {
-        muted = true;
-        const btn = _el('muteBtn');
-        if (btn) btn.textContent = '🔊 Son';
-    }
+    // Charger les réglages (sons, animations, contraste élevé)
+    loadSettings();
 
     // Afficher le sélecteur de mode
     showModeSelector();
@@ -2219,6 +2265,41 @@ document.addEventListener('DOMContentLoaded', () => {
     // Indice
     _el('hintBtn').addEventListener('click', showHint);
     _el('closeCoach').addEventListener('click', hideCoachMessage);
+
+    // ── Réglages (Phase 6) ──
+    _el('openSettings').addEventListener('click', showSettings);
+    _el('closeSettings').addEventListener('click', hideSettings);
+    _el('settingsOverlay').addEventListener('click', event => {
+        if (event.target === _el('settingsOverlay')) hideSettings();
+    });
+    _el('setSound').addEventListener('change', e => { settings.sound = e.target.checked; saveSettings(); applySettings(); });
+    _el('setAnim').addEventListener('change', e => { settings.animations = e.target.checked; saveSettings(); applySettings(); });
+    _el('setContrast').addEventListener('change', e => { settings.highContrast = e.target.checked; saveSettings(); applySettings(); });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && _el('settingsOverlay').classList.contains('visible')) hideSettings();
+    });
+
+    // ── Piège de focus : Tab reste dans l'overlay ouvert (accessibilité) ──
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Tab') return;
+        const overlay = document.querySelector(
+            '.mode-overlay.visible, .win-overlay.visible, .level-map-overlay.visible, ' +
+            '.parent-overlay.visible, .challenge-overlay.visible, .treasure-overlay.visible, ' +
+            '.settings-overlay.visible'
+        );
+        if (!overlay) return;
+        const focusables = overlay.querySelectorAll(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        const visible = Array.from(focusables).filter(el => !el.disabled && el.offsetParent !== null);
+        if (visible.length === 0) return;
+        const first = visible[0], last = visible[visible.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault(); first.focus();
+        }
+    });
 
     // Progression globale (init)
     updateGlobalProgress();

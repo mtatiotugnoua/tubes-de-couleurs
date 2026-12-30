@@ -861,3 +861,29 @@ body[data-mode="baby"] .tube-wrapper.selected {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ===== PHASE 6 — MODE CALME (animations désactivées) ===== */
+body.anim-off .fish-emoji,
+body.anim-off .mode-logo,
+body.anim-off .win-emoji,
+body.anim-off .mode-bubbles span,
+body.anim-off .worlds-preview span,
+body.anim-off .tube-wrapper.complete,
+body.anim-off .tutorial-arrow,
+body.anim-off .combo-notif { animation: none !important; }
+
+/* ===== PHASE 6 — CONTRASTE ÉLEVÉ ===== */
+body.high-contrast .subtitle,
+body.high-contrast .level-progress,
+body.high-contrast .move-counter { color: #fff; }
+body.high-contrast .tube-top,
+body.high-contrast .tube-body { border-color: rgba(255,255,255,.92); }
+body.high-contrast .btn-restart,
+body.high-contrast .btn-level { border-color: rgba(255,255,255,.85); }
+body.high-contrast h1 { text-shadow: 0 2px 10px #000; }
+
+/* ===== PHASE 6 — ZONE SÛRE (téléphones à encoche) ===== */
+.game-container {
+    padding-top: max(28px, env(safe-area-inset-top));
+    padding-bottom: max(40px, env(safe-area-inset-bottom));
+}
