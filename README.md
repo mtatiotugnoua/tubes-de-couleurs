@@ -14,9 +14,17 @@ PWA installable qui fonctionne hors ligne.
 | 🐟 **Aventure** | 6–8 ans | Classique : 3 annulations, combos 🔥 après 3 bons coups de suite, thèmes narratifs, mascotte poisson. 20 niveaux. |
 | 🏆 **Champion** | 9–10 ans | Compétitif : 1 seule annulation, pas d'indice, chrono ⏱ et meilleur score par niveau. |
 
+## 🌍 Les 5 mondes
+
+Les 20 niveaux sont regroupés en 5 univers thématiques (4 niveaux chacun),
+débloqués progressivement. Le décor du jeu et la carte suivent le monde courant :
+
+🌱 Jardin des Couleurs · 🌊 Océan Magique · 🌳 Forêt Enchantée · 💎 Royaume des Cristaux · 🌌 Galaxie des Couleurs
+
 ## ✨ Fonctionnalités
 
-- 20 niveaux progressifs (2 à 9 couleurs, tubes de 4 à 5 cases)
+- 20 niveaux progressifs (2 à 9 couleurs, tubes de 4 à 5 cases), répartis en 5 mondes
+- Écran d’accueil animé et carte des mondes avec progression et déblocage par univers
 - **Niveaux garantis résolubles** : chaque grille est générée puis validée par un
   solveur interne avant d'être proposée (aucun niveau impossible)
 - Carte de progression visuelle : niveaux débloqués, terminés et étoiles gagnées

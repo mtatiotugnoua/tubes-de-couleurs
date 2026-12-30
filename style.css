@@ -784,6 +784,71 @@ body[data-mode="baby"] .tube-wrapper.selected {
     border-radius: 10px;
 }
 
+/* ===== PHASE 2 — IDENTITÉ DES MONDES ===== */
+
+/* Badge du monde courant dans la barre de niveau */
+.level-world {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 50px;
+    padding: 2px 11px;
+    margin-bottom: 4px;
+    letter-spacing: .3px;
+    text-shadow: 0 1px 3px rgba(0,0,0,.4);
+}
+
+/* Bulles animées en fond de l'écran d'accueil */
+.mode-overlay { overflow: hidden; }
+.mode-box { position: relative; z-index: 1; }
+.mode-bubbles { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.mode-bubbles span {
+    position: absolute;
+    bottom: -48px;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.55), rgba(120,200,255,.14) 70%, transparent);
+    animation: bubbleRise linear infinite;
+}
+.mode-bubbles span:nth-child(1) { left: 8%;  width: 18px; height: 18px; animation-duration: 9s;  animation-delay: 0s; }
+.mode-bubbles span:nth-child(2) { left: 24%; width: 30px; height: 30px; animation-duration: 12s; animation-delay: 1.5s; }
+.mode-bubbles span:nth-child(3) { left: 46%; width: 14px; height: 14px; animation-duration: 8s;  animation-delay: 3s; }
+.mode-bubbles span:nth-child(4) { left: 63%; width: 26px; height: 26px; animation-duration: 11s; animation-delay: .8s; }
+.mode-bubbles span:nth-child(5) { left: 80%; width: 20px; height: 20px; animation-duration: 10s; animation-delay: 2.4s; }
+.mode-bubbles span:nth-child(6) { left: 92%; width: 16px; height: 16px; animation-duration: 13s; animation-delay: 4s; }
+@keyframes bubbleRise {
+    0%   { transform: translateY(0) scale(.6);   opacity: 0; }
+    12%  { opacity: .85; }
+    100% { transform: translateY(-112vh) scale(1.15); opacity: 0; }
+}
+
+/* Aperçu des 5 mondes sur l'écran d'accueil */
+.worlds-preview {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+    font-size: 1.6rem;
+}
+.worlds-preview span { animation: floatY 3s ease-in-out infinite; }
+.worlds-preview span:nth-child(2) { animation-delay: .25s; }
+.worlds-preview span:nth-child(3) { animation-delay: .5s; }
+.worlds-preview span:nth-child(4) { animation-delay: .75s; }
+.worlds-preview span:nth-child(5) { animation-delay: 1s; }
+.worlds-preview-label {
+    color: rgba(255,255,255,.52);
+    font-size: .74rem;
+    margin-top: 7px;
+    letter-spacing: .5px;
+}
+@keyframes floatY {
+    0%,100% { transform: translateY(0); }
+    50%     { transform: translateY(-7px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
