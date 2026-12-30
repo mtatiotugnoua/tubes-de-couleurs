@@ -768,6 +768,7 @@ function hideCoachMessage() {
 }
 
 function showHint() {
+    if (activeChallenge && activeChallenge.id === 'noHint') return;
     if (isAnimating) return;
     const best = findBestMove();
     if (!best) {
@@ -1351,7 +1352,7 @@ function showWin() {
     const isNewBest = prevBest !== null && moveCount < prevBest;
     const earnedBefore = new Set(getAchievementList().filter(item => item.earned).map(item => item.id));
 
-    saveProgress(currentLevel, stars, moveCount);
+    if (!activeChallenge) saveProgress(currentLevel, stars, moveCount);
     const newBadge = getAchievementList().find(item => item.earned && !earnedBefore.has(item.id));
     if (_el('parentOverlay') && _el('parentOverlay').classList.contains('visible')) renderParentDashboard();
     updateNavigationButtons();
