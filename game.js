@@ -76,6 +76,14 @@ let currentMode = 'adventure'; // 'baby' | 'adventure' | 'champion'
 // ── Combo (aventure) ─────────────────────────────────────────────
 let streak = 0;
 
+// Défis spéciaux : règles temporaires, sans modifier la progression classique.
+let activeChallenge = null;
+const CHALLENGE_TYPES = {
+    precision: { title: '🎯 Défi précision', description: 'Termine le niveau en moins de coups que la limite annoncée.', maxFactor: 2.2 },
+    noHint: { title: '🧠 Défi mémoire', description: 'Résous le puzzle sans utiliser d’indice.', maxFactor: null },
+    noUndo: { title: '💪 Défi courage', description: 'Résous le puzzle sans annuler de déplacement.', maxFactor: null }
+};
+
 // ── Sourdine ──────────────────────────────────────────────────────
 let muted = false;
 
@@ -504,6 +512,7 @@ function setMode(mode) {
 }
 
 function showModeSelector() {
+    endChallenge(false);
     _el('modeOverlay').classList.add('visible');
 }
 
@@ -561,6 +570,7 @@ function initGame() {
 
     resetTimer();
     hideDeadlockBanner();
+    updateChallengeUI();
     hideCoachMessage();
     applyLevelBackground();
     updateUI();
@@ -1080,7 +1090,7 @@ function miniConfetti(tubeIndex) {
 //  GESTION DES CLICS (étendue)
 // ─────────────────────────────────────────────────────────────────
 function handleTubeClick(index) {
-    if (isAnimating) return;
+    if (isAnimating || (activeChallenge && activeChallenge.failed)) return;
 
     hideTutorialArrow();
     resetMascotIdleTimer();
@@ -1115,6 +1125,10 @@ function handleTubeClick(index) {
             pour(from, index);
             moveCount++;
             streak++;
+            if (activeChallenge && activeChallenge.maxMoves && moveCount > activeChallenge.maxMoves) {
+                failChallenge();
+                return;
+            }
             updateUI();
             updateUndoBtn();
             renderTubes();
@@ -1298,6 +1312,7 @@ function renderLevelStars(levelIndex) {
 // ─────────────────────────────────────────────────────────────────
 function updateUI() {
     const lvl = LEVELS[currentLevel];
+    updateChallengeUI();
     _el('levelLabel').textContent    = lvl.label;
     _el('levelProgress').textContent = `${currentLevel + 1} / ${LEVELS.length}`;
     _el('moveCount').textContent     = moveCount;
@@ -1323,6 +1338,7 @@ function updateUI() {
 // ─────────────────────────────────────────────────────────────────
 function showWin() {
     stopTimer();
+    if (activeChallenge) recordChallengeWin();
 
     const isLastLevel = currentLevel === LEVELS.length - 1;
     const lvl         = LEVELS[currentLevel];
@@ -1353,6 +1369,7 @@ function showWin() {
     else if (currentMode === 'champion' && !isNewBest && prevBest !== null)
                                                msg = '💪 Bats ton record la prochaine fois !';
     else                                       msg = 'Tu as trié toutes les couleurs !';
+    if (activeChallenge) msg += ' 🏅 Défi réussi : ' + activeChallenge.title + ' !';
     if (newBadge) msg += ' 🏅 Nouveau badge : ' + newBadge.name + ' !';
     _el('winMessage').textContent = msg;
 
@@ -1410,6 +1427,84 @@ function launchConfetti(count = 70) {
 // ─────────────────────────────────────────────────────────────────
 function _el(id) { return document.getElementById(id); }
 
+
+// ─────────────────────────────────────────────────────────────────
+//  DÉFIS SPÉCIAUX
+// ─────────────────────────────────────────────────────────────────
+function showChallengeSelector() {
+    if (activeChallenge) endChallenge(false);
+    _el('challengeOverlay').classList.add('visible');
+    _el('challengeOverlay').setAttribute('aria-hidden', 'false');
+}
+function hideChallengeSelector() {
+    _el('challengeOverlay').classList.remove('visible');
+    _el('challengeOverlay').setAttribute('aria-hidden', 'true');
+}
+function startChallenge(id) {
+    const definition = CHALLENGE_TYPES[id];
+    if (!definition) return;
+    const lvl = LEVELS[currentLevel];
+    activeChallenge = {
+        id,
+        title: definition.title,
+        description: definition.description,
+        maxMoves: definition.maxFactor ? Math.ceil(getOptimalMoves(lvl) * definition.maxFactor) : null,
+        failed: false
+    };
+    hideChallengeSelector();
+    setMode(currentMode);
+    initGame();
+    updateChallengeUI();
+    showCoachMessage('Nouveau défi !', definition.description + (activeChallenge.maxMoves ? ' Limite : ' + activeChallenge.maxMoves + ' coups.' : ''), 'Stratégie et concentration');
+}
+function updateChallengeUI() {
+    const banner = _el('challengeBanner');
+    const label = _el('challengeBannerText');
+    const retry = _el('challengeRetry');
+    const quit = _el('challengeQuit');
+    const hint = _el('hintBtn');
+    if (!banner) return;
+    if (!activeChallenge) {
+        banner.classList.remove('visible');
+        if (hint) hint.style.display = currentMode === 'champion' ? 'none' : '';
+        return;
+    }
+    banner.classList.add('visible');
+    if (label) label.textContent = activeChallenge.failed
+        ? 'Défi échoué. Tu peux réessayer ou revenir au jeu normal.'
+        : activeChallenge.title + (activeChallenge.maxMoves ? ' · ' + moveCount + ' / ' + activeChallenge.maxMoves + ' coups' : '');
+    if (retry) retry.style.display = activeChallenge.failed ? 'inline-flex' : 'none';
+    if (quit) quit.style.display = 'inline-flex';
+    if (hint) hint.style.display = (currentMode === 'champion' || activeChallenge.id === 'noHint') ? 'none' : '';
+    updateUndoBtn();
+}
+function failChallenge() {
+    if (!activeChallenge) return;
+    activeChallenge.failed = true;
+    updateChallengeUI();
+    showCoachMessage('Défi terminé', 'Tu as dépassé la limite de coups. Chaque essai t’apprend une nouvelle stratégie : tu peux recommencer !', 'Persévérance');
+}
+function recordChallengeWin() {
+    const progress = loadProgress();
+    if (!progress.challenges) progress.challenges = {};
+    const saved = progress.challenges[activeChallenge.id] || { wins: 0 };
+    saved.wins = (saved.wins || 0) + 1;
+    saved.lastLevel = currentLevel;
+    progress.challenges[activeChallenge.id] = saved;
+    persistProgress();
+}
+function restartChallenge() {
+    if (!activeChallenge) return;
+    activeChallenge.failed = false;
+    initGame();
+}
+function endChallenge(restart) {
+    if (!activeChallenge) return;
+    activeChallenge = null;
+    updateChallengeUI();
+    if (restart) initGame();
+}
+
 // ─────────────────────────────────────────────────────────────────
 //  DÉMARRAGE
 // ─────────────────────────────────────────────────────────────────
@@ -1439,6 +1534,18 @@ document.addEventListener('DOMContentLoaded', () => {
             initGame(); // initGame() plafonnera à 9 si mode bébé
         });
     });
+
+    // Défis spéciaux
+    _el('openChallenges').addEventListener('click', showChallengeSelector);
+    _el('closeChallenges').addEventListener('click', hideChallengeSelector);
+    _el('challengeOverlay').addEventListener('click', event => {
+        if (event.target === _el('challengeOverlay')) hideChallengeSelector();
+    });
+    document.querySelectorAll('[data-challenge]').forEach(btn => {
+        btn.addEventListener('click', () => startChallenge(btn.dataset.challenge));
+    });
+    _el('challengeRetry').addEventListener('click', restartChallenge);
+    _el('challengeQuit').addEventListener('click', () => endChallenge(true));
 
     // Espace parents et profils enfants
     _el('openParentDashboard').addEventListener('click', showParentDashboard);
@@ -1470,6 +1577,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Overlay victoire
     _el('winRestartBtn').addEventListener('click', () => { hideWin(); initGame(); });
     _el('winNextBtn').addEventListener('click', () => {
+        endChallenge(false);
         hideWin();
         if (currentLevel < getMaxUnlockedLevel()) currentLevel++;
         initGame();
