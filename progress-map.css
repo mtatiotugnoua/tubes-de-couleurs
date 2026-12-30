@@ -9,7 +9,18 @@
 .level-map-panel h2{font-size:1.65rem;margin-bottom:6px}
 .level-map-intro{color:rgba(255,255,255,.72);font-size:.92rem}
 .level-map-progress{margin:16px 0;color:#ffe97a;font-weight:700;font-size:.9rem}
-.level-map-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.level-map-grid{display:flex;flex-direction:column;gap:14px;text-align:left}
+/* ── Blocs de monde ── */
+.world-section{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px;background:var(--world-bg,rgba(255,255,255,.07));animation:worldIn .4s ease both}
+.world-section::before{content:'';position:absolute;inset:0;background:rgba(6,12,34,.45);z-index:0}
+.world-section.is-locked{filter:grayscale(.75) brightness(.72)}
+.world-head,.world-levels{position:relative;z-index:1}
+.world-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.world-emoji{font-size:1.5rem;flex:0 0 auto}
+.world-name{flex:1;font-weight:800;font-size:.98rem;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.55)}
+.world-progress{flex:0 0 auto;font-size:.74rem;font-weight:700;color:#ffe97a;white-space:nowrap}
+.world-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@keyframes worldIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .level-map-item{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 3px;border:1px solid rgba(255,255,255,.3);border-radius:15px;background:rgba(255,255,255,.12);color:#fff;font:inherit;cursor:pointer;transition:transform .18s ease,background .18s ease,border-color .18s ease}
 .level-map-item:not(:disabled):hover{transform:translateY(-3px);background:rgba(255,255,255,.23)}
 .level-map-item.is-current{border:2px solid #ffe97a;background:rgba(255,233,122,.17)}
@@ -19,5 +30,5 @@
 .level-map-stars{min-height:1em;color:#ffe97a;font-size:.65rem;white-space:nowrap}
 .level-map-legend{margin-top:16px;color:rgba(255,255,255,.58);font-size:.75rem}
 .level-map-item:focus-visible,.level-map-close:focus-visible,.btn-map-open:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(max-width:420px){.level-map-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.level-map-item{min-height:68px}.level-map-stars{font-size:.58rem}}
-@media(prefers-reduced-motion:reduce){.level-map-overlay,.level-map-item{transition:none}}
+@media(max-width:420px){.world-levels{gap:6px}.level-map-item{min-height:66px}.level-map-stars{font-size:.56rem}.world-name{font-size:.88rem}}
+@media(prefers-reduced-motion:reduce){.level-map-overlay,.level-map-item,.world-section{transition:none;animation:none}}

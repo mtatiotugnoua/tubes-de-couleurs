@@ -23,10 +23,13 @@
 
 <!-- ── SÉLECTEUR DE MODE ──────────────────────────────────────── -->
 <div class="mode-overlay" id="modeOverlay">
+    <div class="mode-bubbles" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
     <div class="mode-box">
         <div class="mode-logo">🐟</div>
         <h2>Tubes de Couleurs</h2>
-        <p class="mode-subtitle">Choisis ton mode de jeu</p>
+        <p class="mode-subtitle">Trie les couleurs, explore 5 univers magiques</p>
         <div class="mode-buttons">
             <button class="mode-btn" data-mode="baby">
                 <span class="mode-icon">🍼</span>
@@ -50,6 +53,10 @@
                 </div>
             </button>
         </div>
+        <div class="worlds-preview" aria-hidden="true">
+            <span>🌱</span><span>🌊</span><span>🌳</span><span>💎</span><span>🌌</span>
+        </div>
+        <p class="worlds-preview-label">5 univers à explorer</p>
     </div>
 </div>
 
@@ -58,8 +65,8 @@
     <section class="level-map-panel" role="dialog" aria-modal="true" aria-labelledby="levelMapTitle">
         <button class="level-map-close" id="closeLevelMap" type="button" aria-label="Fermer la carte">✕</button>
         <div class="level-map-heading">🗺️</div>
-        <h2 id="levelMapTitle">Mon aventure</h2>
-        <p class="level-map-intro">Chaque étape te rapproche du trésor des couleurs !</p>
+        <h2 id="levelMapTitle">Carte des mondes</h2>
+        <p class="level-map-intro">Explore les 5 univers de couleurs, un monde après l’autre !</p>
         <p class="level-map-progress" id="levelMapProgress" aria-live="polite"></p>
         <div class="level-map-grid" id="levelMapGrid"></div>
         <p class="level-map-legend">⭐ Niveau terminé · 🔒 À découvrir</p>
@@ -142,6 +149,7 @@
     <div class="level-bar">
         <button class="btn-level" id="prevLevel">◀</button>
         <div class="level-info">
+            <span class="level-world"    id="levelWorldBadge"></span>
             <span class="level-label"    id="levelLabel">Niveau 1 — Découverte 🌱</span>
             <span class="stars-display"  id="levelStars"></span>
             <span class="level-theme"    id="levelTheme"></span>

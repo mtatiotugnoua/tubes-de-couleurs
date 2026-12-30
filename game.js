@@ -56,6 +56,26 @@ const LEVELS = [
 ];
 
 // ─────────────────────────────────────────────────────────────────
+//  LES 5 MONDES — chaque monde regroupe 4 niveaux
+// ─────────────────────────────────────────────────────────────────
+const WORLDS = [
+    { id: 0, emoji: '🌱', name: 'Jardin des Couleurs',  start: 0,  end: 3,
+      bg: 'linear-gradient(160deg,#0f5132,#1a7a3f,#0d6e4a,#145a3a)' },
+    { id: 1, emoji: '🌊', name: 'Océan Magique',        start: 4,  end: 7,
+      bg: 'linear-gradient(160deg,#0a2a6e,#123d8f,#0d3b6e,#0a2060)' },
+    { id: 2, emoji: '🌳', name: 'Forêt Enchantée',      start: 8,  end: 11,
+      bg: 'linear-gradient(160deg,#1a4a0a,#2e6e1a,#1a5e14,#0d4a00)' },
+    { id: 3, emoji: '💎', name: 'Royaume des Cristaux',  start: 12, end: 15,
+      bg: 'linear-gradient(160deg,#3a1070,#5a2090,#3a1060,#2a0a60)' },
+    { id: 4, emoji: '🌌', name: 'Galaxie des Couleurs',  start: 16, end: 19,
+      bg: 'linear-gradient(160deg,#0a0a2e,#1a0a4e,#2a0a40,#05051e)' },
+];
+
+function worldOfLevel(index) {
+    return WORLDS.find(w => index >= w.start && index <= w.end) || WORLDS[0];
+}
+
+// ─────────────────────────────────────────────────────────────────
 //  ÉTAT DU JEU (core — inchangé)
 // ─────────────────────────────────────────────────────────────────
 let tubes           = [];
@@ -615,14 +635,8 @@ function hideModeSelector() {
 //  FOND DYNAMIQUE PAR TRANCHE
 // ─────────────────────────────────────────────────────────────────
 function applyLevelBackground() {
-    const tier = Math.floor(currentLevel / 5);
-    const bgs  = [
-        'linear-gradient(160deg,#1a1a6e,#3a0070,#6b006b,#0d3b6e)', // 1–5   : océan
-        'linear-gradient(160deg,#0a3d0a,#1a5e1a,#0d400d,#154a00)', // 6–10  : forêt
-        'linear-gradient(160deg,#180055,#350040,#180030,#0a0060)', // 11–15 : cosmos
-        'linear-gradient(160deg,#6e1000,#4a1200,#380600,#180800)', // 16–20 : lave
-    ];
-    document.body.style.background = bgs[Math.min(tier, 3)];
+    // Le décor suit le monde courant (4 niveaux par monde) → identité forte.
+    document.body.style.background = worldOfLevel(currentLevel).bg;
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -892,6 +906,37 @@ function getMaxUnlockedLevel() {
     return Math.min(Math.max(0, unlocked), modeLimit);
 }
 
+// Fabrique une tuile de niveau (réutilisée dans chaque monde).
+function createLevelTile(i, store, maxUnlocked) {
+    const record = store.levels[i];
+    const unlocked = i <= maxUnlocked;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'level-map-item';
+    if (i === currentLevel) button.classList.add('is-current');
+    if (record) button.classList.add('is-completed');
+    if (!unlocked) button.classList.add('is-locked');
+    button.disabled = !unlocked;
+    button.setAttribute('aria-label', unlocked
+        ? ('Niveau ' + (i + 1) + (record ? ', ' + (record.stars || 0) + ' étoiles obtenues' : ', non terminé'))
+        : ('Niveau ' + (i + 1) + ', verrouillé'));
+    const number = document.createElement('span');
+    number.className = 'level-map-number';
+    number.textContent = unlocked ? String(i + 1) : '🔒';
+    const stars = document.createElement('span');
+    stars.className = 'level-map-stars';
+    stars.textContent = record ? '⭐'.repeat(record.stars || 0) : (unlocked ? 'À jouer' : 'Verrouillé');
+    button.append(number, stars);
+    if (unlocked) {
+        button.addEventListener('click', () => {
+            currentLevel = i;
+            hideLevelMap();
+            initGame();
+        });
+    }
+    return button;
+}
+
 function renderLevelMap() {
     const grid = _el('levelMapGrid');
     const progress = _el('levelMapProgress');
@@ -906,35 +951,45 @@ function renderLevelMap() {
     }
     progress.textContent = completed + ' / ' + total + ' niveaux terminés · ' + starsTotal + ' ⭐';
     grid.innerHTML = '';
-    for (let i = 0; i < total; i++) {
-        const record = store.levels[i];
-        const unlocked = i <= maxUnlocked;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'level-map-item';
-        if (i === currentLevel) button.classList.add('is-current');
-        if (record) button.classList.add('is-completed');
-        if (!unlocked) button.classList.add('is-locked');
-        button.disabled = !unlocked;
-        button.setAttribute('aria-label', unlocked
-            ? ('Niveau ' + (i + 1) + (record ? ', ' + (record.stars || 0) + ' étoiles obtenues' : ', non terminé'))
-            : ('Niveau ' + (i + 1) + ', verrouillé'));
-        const number = document.createElement('span');
-        number.className = 'level-map-number';
-        number.textContent = unlocked ? String(i + 1) : '🔒';
-        const stars = document.createElement('span');
-        stars.className = 'level-map-stars';
-        stars.textContent = record ? '⭐'.repeat(record.stars || 0) : (unlocked ? 'À jouer' : 'Verrouillé');
-        button.append(number, stars);
-        if (unlocked) {
-            button.addEventListener('click', () => {
-                currentLevel = i;
-                hideLevelMap();
-                initGame();
-            });
+
+    // Un bloc par monde, avec en-tête (icône, nom, progression) puis ses niveaux.
+    WORLDS.forEach(world => {
+        if (world.start >= total) return; // monde hors de portée de ce mode
+        const worldUnlocked = world.start <= maxUnlocked;
+
+        const section = document.createElement('section');
+        section.className = 'world-section' + (worldUnlocked ? '' : ' is-locked');
+        section.style.setProperty('--world-bg', world.bg);
+
+        const head = document.createElement('div');
+        head.className = 'world-head';
+        const emoji = document.createElement('span');
+        emoji.className = 'world-emoji';
+        emoji.textContent = worldUnlocked ? world.emoji : '🔒';
+        const name = document.createElement('span');
+        name.className = 'world-name';
+        name.textContent = world.name;
+
+        let wc = 0, ws = 0, wt = 0;
+        for (let i = world.start; i <= world.end && i < total; i++) {
+            wt++;
+            const r = store.levels[i];
+            if (r) { wc++; ws += r.stars || 0; }
         }
-        grid.appendChild(button);
-    }
+        const prog = document.createElement('span');
+        prog.className = 'world-progress';
+        prog.textContent = wc + '/' + wt + ' · ' + ws + '⭐';
+        head.append(emoji, name, prog);
+
+        const levels = document.createElement('div');
+        levels.className = 'world-levels';
+        for (let i = world.start; i <= world.end && i < total; i++) {
+            levels.appendChild(createLevelTile(i, store, maxUnlocked));
+        }
+
+        section.append(head, levels);
+        grid.appendChild(section);
+    });
 }
 
 function showLevelMap() {
@@ -1414,6 +1469,13 @@ function updateUI() {
     _el('levelLabel').textContent    = lvl.label;
     _el('levelProgress').textContent = `${currentLevel + 1} / ${LEVELS.length}`;
     _el('moveCount').textContent     = moveCount;
+
+    // Badge du monde courant (identité visuelle)
+    const worldBadge = _el('levelWorldBadge');
+    if (worldBadge) {
+        const w = worldOfLevel(currentLevel);
+        worldBadge.textContent = w.emoji + ' ' + w.name;
+    }
 
     // Étoiles du niveau actuel (depuis localStorage)
     renderLevelStars(currentLevel);
