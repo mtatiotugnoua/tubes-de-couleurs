@@ -27,6 +27,7 @@ débloqués progressivement. Le décor du jeu et la carte suivent le monde coura
 - Écran d’accueil animé et carte des mondes avec progression et déblocage par univers
 - Collection de 20 trésors (4 par monde), découverts en terminant les niveaux
 - Pièces et trophées de progression (Bronze → Platine) + badges, dans l’espace parents
+- Analyse des performances et conseils personnalisés, coach adaptatif et niveau conseillé
 - **Niveaux garantis résolubles** : chaque grille est générée puis validée par un
   solveur interne avant d'être proposée (aucun niveau impossible)
 - Carte de progression visuelle : niveaux débloqués, terminés et étoiles gagnées

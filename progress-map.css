@@ -26,6 +26,9 @@
 .level-map-item.is-current{border:2px solid #ffe97a;background:rgba(255,233,122,.17)}
 .level-map-item.is-completed .level-map-number{color:#ffe97a}
 .level-map-item.is-locked{opacity:.38;cursor:not-allowed;background:rgba(0,0,0,.16)}
+.level-map-item.is-recommended{border:2px solid #42d6c4;box-shadow:0 0 0 3px rgba(66,214,196,.28)}
+.level-map-item.is-recommended::after{content:'Conseillé';position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:.56rem;font-weight:800;color:#06243a;background:#42d6c4;border-radius:50px;padding:1px 7px;white-space:nowrap}
+.level-map-item{position:relative}
 .level-map-number{font-size:1.25rem;font-weight:800}
 .level-map-stars{min-height:1em;color:#ffe97a;font-size:.65rem;white-space:nowrap}
 .level-map-legend{margin-top:16px;color:rgba(255,255,255,.58);font-size:.75rem}

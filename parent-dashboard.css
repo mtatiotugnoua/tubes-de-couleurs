@@ -29,6 +29,17 @@
 .reward-track{height:9px;margin-top:11px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.15)}
 .reward-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd32a,#ff7f50);transition:width .4s ease}
 .reward-next{display:block;margin-top:7px;font-size:.74rem;color:rgba(255,255,255,.72)}
+/* ── Analyse & conseils (Phase 5) ── */
+.analysis-panel{margin:14px 0 4px;padding:14px 16px;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:linear-gradient(135deg,rgba(66,214,196,.14),rgba(61,190,255,.14))}
+.analysis-title{font-size:.95rem;margin-bottom:10px}
+.analysis-empty{font-size:.82rem;color:rgba(255,255,255,.7)}
+.analysis-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.analysis-cell{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-height:62px;padding:8px 4px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.08);text-align:center}
+.analysis-cell strong{font-size:1rem;color:#9fe9dd}
+.analysis-cell span{font-size:.64rem;color:rgba(255,255,255,.72)}
+.analysis-sw{font-size:.78rem;color:rgba(255,255,255,.82);margin-bottom:8px;line-height:1.5}
+.analysis-tip{font-size:.84rem;font-weight:700;color:#ffe27a;line-height:1.5}
+@media(max-width:420px){.analysis-metrics{gap:6px}.analysis-cell{min-height:56px}.analysis-cell strong{font-size:.9rem}}
 .parent-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
 .parent-stat-card{display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;min-height:82px;padding:10px 5px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.09);text-align:center}
 .parent-stat-card strong{font-size:1.15rem;color:#ffe27a}

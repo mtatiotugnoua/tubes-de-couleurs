@@ -190,6 +190,93 @@ function hasPerfectWorld() {
 }
 
 // ─────────────────────────────────────────────────────────────────
+//  INTELLIGENCE PÉDAGOGIQUE (Phase 5)
+//  Analyse des performances et recommandations — entièrement dérivées
+//  des données déjà stockées (étoiles, meilleurs coups). Aucun nouveau
+//  stockage, donc aucun risque pour les sauvegardes.
+// ─────────────────────────────────────────────────────────────────
+function analyzePerformance(mode) {
+    const modes = loadProgress().modes || {};
+    const levels = (modes[mode] && modes[mode].levels) || {};
+    const total = mode === 'baby' ? 10 : LEVELS.length;
+    let completed = 0, stars = 0, perfect = 0, effSum = 0, effCount = 0;
+    const worldStars = {}, worldCount = {};
+
+    for (let i = 0; i < total; i++) {
+        const r = levels[i];
+        if (!r) continue;
+        completed++;
+        stars += r.stars || 0;
+        if ((r.stars || 0) === 3) perfect++;
+        if (r.best) {
+            const opt = getOptimalMoves(LEVELS[i]);
+            effSum += Math.min(1, opt / r.best);
+            effCount++;
+        }
+        const w = worldOfLevel(i);
+        worldStars[w.id] = (worldStars[w.id] || 0) + (r.stars || 0);
+        worldCount[w.id] = (worldCount[w.id] || 0) + 1;
+    }
+
+    const avgStars = completed ? stars / completed : 0;
+    const efficiency = effCount ? effSum / effCount : 0;
+    let strongest = null, weakest = null;
+    Object.keys(worldStars).forEach(id => {
+        const avg = worldStars[id] / worldCount[id];
+        if (!strongest || avg > strongest.avg) strongest = { id: +id, avg };
+        if (!weakest || avg < weakest.avg) weakest = { id: +id, avg };
+    });
+    return { total, completed, avgStars, perfect, efficiency, strongest, weakest };
+}
+
+// Recommande la prochaine étape adaptée à la progression du mode.
+function getRecommendation(mode) {
+    const modes = loadProgress().modes || {};
+    const store = modes[mode] || { levels: {}, maxUnlocked: 0 };
+    const levels = store.levels || {};
+    const total = mode === 'baby' ? 10 : LEVELS.length;
+    const maxUnlocked = Math.min(store.maxUnlocked || 0, total - 1);
+
+    // 1) Premier niveau débloqué non terminé.
+    for (let i = 0; i <= maxUnlocked && i < total; i++) {
+        if (!levels[i]) {
+            return { levelIndex: i, reason: 'new', text: 'Nouveau défi : essaie le niveau ' + (i + 1) + ' !' };
+        }
+    }
+    // 2) Premier niveau terminé à moins de 3 étoiles, à améliorer.
+    for (let i = 0; i < total; i++) {
+        if (levels[i] && (levels[i].stars || 0) < 3) {
+            return { levelIndex: i, reason: 'improve', text: 'Rejoue le niveau ' + (i + 1) + ' pour viser 3 étoiles ⭐' };
+        }
+    }
+    // 3) Tout est maîtrisé.
+    return { levelIndex: null, reason: 'mastered', text: 'Bravo, tout est maîtrisé dans ce mode !' };
+}
+
+// L'enfant a-t-il besoin de plus d'aide (performances récentes faibles) ?
+function needsMoreHelp(mode) {
+    const perf = analyzePerformance(mode);
+    return perf.completed >= 2 && perf.avgStars < 1.8;
+}
+
+// Coach adapté à l'historique, affiché au démarrage d'un niveau.
+function adaptiveStartCoach() {
+    if (currentMode === 'champion') return; // mode compétitif : pas d'aide externe
+    const record = getModeStore().levels[currentLevel];
+    if (record && (record.stars || 0) < 3) {
+        showCoachMessage('Objectif 3 étoiles',
+            'Tu as déjà réussi ce niveau. Cette fois, essaie de le finir en moins de coups pour décrocher 3 étoiles !',
+            'Optimisation');
+        return;
+    }
+    if (needsMoreHelp(currentMode)) {
+        showCoachMessage('On avance ensemble',
+            'Prends ton temps : observe bien les couleurs avant de déplacer. Le bouton 💡 Indice est là si tu en as besoin.',
+            'Observation');
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────
 //  ÉTAT DU JEU (core — inchangé)
 // ─────────────────────────────────────────────────────────────────
 let tubes           = [];
@@ -614,12 +701,67 @@ function renderRewards() {
     panel.append(wallet, trophy, track, hint);
 }
 
+function renderAnalysis() {
+    const panel = _el('analysisPanel');
+    if (!panel) return;
+    panel.innerHTML = '';
+    const perf = analyzePerformance(currentMode);
+    const reco = getRecommendation(currentMode);
+    const modeLabels = { baby: 'Bébé', adventure: 'Aventure', champion: 'Champion' };
+
+    const title = document.createElement('h3');
+    title.className = 'analysis-title';
+    title.textContent = '🧭 Analyse & conseils — ' + (modeLabels[currentMode] || currentMode);
+    panel.appendChild(title);
+
+    if (perf.completed === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'analysis-empty';
+        empty.textContent = 'Joue quelques niveaux pour débloquer des conseils personnalisés.';
+        panel.appendChild(empty);
+        return;
+    }
+
+    const metrics = document.createElement('div');
+    metrics.className = 'analysis-metrics';
+    const effPct = Math.round(perf.efficiency * 100);
+    [
+        ['⭐', perf.avgStars.toFixed(1), 'Étoiles / niveau'],
+        ['🎯', effPct + '%', 'Efficacité des coups'],
+        ['💎', perf.perfect, 'Niveaux parfaits'],
+    ].forEach(([icon, val, label]) => {
+        const cell = document.createElement('div');
+        cell.className = 'analysis-cell';
+        const s = document.createElement('strong');
+        s.textContent = icon + ' ' + val;
+        const c = document.createElement('span');
+        c.textContent = label;
+        cell.append(s, c);
+        metrics.appendChild(cell);
+    });
+    panel.appendChild(metrics);
+
+    if (perf.strongest && perf.weakest && perf.strongest.id !== perf.weakest.id) {
+        const sw = document.createElement('p');
+        sw.className = 'analysis-sw';
+        sw.textContent = 'Point fort : ' + WORLDS[perf.strongest.id].emoji + ' ' + WORLDS[perf.strongest.id].name +
+            ' · À travailler : ' + WORLDS[perf.weakest.id].emoji + ' ' + WORLDS[perf.weakest.id].name;
+        panel.appendChild(sw);
+    }
+
+    const tip = document.createElement('p');
+    tip.className = 'analysis-tip';
+    tip.textContent = '💡 ' + reco.text;
+    panel.appendChild(tip);
+}
+
 function renderParentDashboard() {
     renderProfileSelector();
     const target = _el('parentStats');
     if (!target) return;
     const stats = getProfileStatistics();
     renderRewards();
+    renderAnalysis();
     renderAchievements();
     target.innerHTML = '';
     const cards = [
@@ -860,6 +1002,9 @@ function initGame() {
         const best = getBestScore(currentLevel);
         _el('bestScore').textContent = best !== null ? best : '--';
     }
+
+    // Phase 5 : coach adapté à l'historique au démarrage du niveau
+    adaptiveStartCoach();
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1071,7 +1216,7 @@ function getMaxUnlockedLevel() {
 }
 
 // Fabrique une tuile de niveau (réutilisée dans chaque monde).
-function createLevelTile(i, store, maxUnlocked) {
+function createLevelTile(i, store, maxUnlocked, recLevel) {
     const record = store.levels[i];
     const unlocked = i <= maxUnlocked;
     const button = document.createElement('button');
@@ -1080,6 +1225,7 @@ function createLevelTile(i, store, maxUnlocked) {
     if (i === currentLevel) button.classList.add('is-current');
     if (record) button.classList.add('is-completed');
     if (!unlocked) button.classList.add('is-locked');
+    if (unlocked && i === recLevel) button.classList.add('is-recommended');
     button.disabled = !unlocked;
     button.setAttribute('aria-label', unlocked
         ? ('Niveau ' + (i + 1) + (record ? ', ' + (record.stars || 0) + ' étoiles obtenues' : ', non terminé'))
@@ -1116,6 +1262,9 @@ function renderLevelMap() {
     progress.textContent = completed + ' / ' + total + ' niveaux terminés · ' + starsTotal + ' ⭐';
     grid.innerHTML = '';
 
+    const reco = getRecommendation(currentMode);
+    const recLevel = reco.levelIndex;
+
     // Un bloc par monde, avec en-tête (icône, nom, progression) puis ses niveaux.
     WORLDS.forEach(world => {
         if (world.start >= total) return; // monde hors de portée de ce mode
@@ -1148,7 +1297,7 @@ function renderLevelMap() {
         const levels = document.createElement('div');
         levels.className = 'world-levels';
         for (let i = world.start; i <= world.end && i < total; i++) {
-            levels.appendChild(createLevelTile(i, store, maxUnlocked));
+            levels.appendChild(createLevelTile(i, store, maxUnlocked, recLevel));
         }
 
         section.append(head, levels);
@@ -1345,8 +1494,10 @@ function updateMascot(state) {
 function resetMascotIdleTimer() {
     clearTimeout(mascotIdleTimer);
     if (currentMode === 'baby') {
-        // Bébé : après 25 s sans jouer, afficher un indice automatiquement
-        mascotIdleTimer = setTimeout(() => { showHint(); }, 25000);
+        // Bébé : indice automatique après un temps d'attente — plus court si
+        // l'enfant a besoin de davantage d'aide (performances récentes faibles).
+        const delay = needsMoreHelp('baby') ? 15000 : 25000;
+        mascotIdleTimer = setTimeout(() => { showHint(); }, delay);
     } else {
         mascotIdleTimer = setTimeout(() => updateMascot('sleeping'), 10000);
     }
