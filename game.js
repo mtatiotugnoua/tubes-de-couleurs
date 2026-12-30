@@ -547,16 +547,9 @@ function initGame() {
 
     document.documentElement.style.setProperty('--tube-capacity', currentCapacity);
 
-    // Pool de couleurs mélangé
-    const pool = [];
-    for (let c = 0; c < lvl.numColors; c++) {
-        for (let k = 0; k < currentCapacity; k++) pool.push(c);
-    }
-    shuffle(pool);
-
-    tubes = [];
-    for (let t = 0; t < lvl.numColors; t++)  tubes.push(pool.splice(0, currentCapacity));
-    for (let t = 0; t < lvl.numEmpty; t++)    tubes.push([]);
+    // Génération d'un niveau GARANTI résoluble (voir level-generator.js).
+    // Conserve la forme classique : numColors tubes pleins + numEmpty vides.
+    tubes = generateSolvableLevel(lvl.numColors, lvl.numEmpty, currentCapacity);
 
     // Mode bébé : tube vide supplémentaire pour faciliter les déplacements
     if (currentMode === 'baby') tubes.push([]);
@@ -598,13 +591,6 @@ function initGame() {
         _el('optimalMoves').textContent = getOptimalMoves(lvl);
         const best = getBestScore(currentLevel);
         _el('bestScore').textContent = best !== null ? best : '--';
-    }
-}
-
-function shuffle(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
     }
 }
 
