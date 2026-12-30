@@ -127,6 +127,46 @@ function glgIsSolvable(startTubes, capacity, budget = 120000) {
     return false;
 }
 
+/* Solveur « avec chemin » : renvoie la LISTE des coups menant à la victoire
+   (tableau de { from, to }), ou null si l'état n'est pas résoluble.
+   Recherche en profondeur, meilleurs coups explorés en premier, états visités
+   mémorisés, budget borné. Chaque coup correspond à un versement de groupe,
+   exactement comme le moteur du jeu (pour()). */
+function glgSolve(startTubes, capacity, budget = 200000) {
+    const visited = new Set();
+    const path = [];
+    let steps = budget;
+
+    function dfs(state) {
+        if (steps-- <= 0) return false;
+        if (glgIsWinState(state, capacity)) return true;
+
+        const key = glgKey(state);
+        if (visited.has(key)) return false;
+        visited.add(key);
+
+        const T = state.length;
+        const moves = [];
+        for (let f = 0; f < T; f++) {
+            for (let t = 0; t < T; t++) {
+                if (!glgCanPour(state, f, t, capacity)) continue;
+                moves.push([f, t, glgScoreMove(state, f, t, capacity)]);
+            }
+        }
+        moves.sort((a, b) => b[2] - a[2]); // meilleurs coups en premier
+        for (const [f, t] of moves) {
+            const next = state.map(x => x.slice());
+            glgApplyPour(next, f, t, capacity);
+            path.push({ from: f, to: t });
+            if (dfs(next)) return true;
+            path.pop();
+        }
+        return false;
+    }
+
+    return dfs(startTubes.map(t => t.slice())) ? path.slice() : null;
+}
+
 // Candidat classique : numColors tubes pleins + numEmpty tubes vides.
 function glgBuildCandidate(numColors, numEmpty, capacity) {
     const pool = [];
@@ -202,6 +242,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         generateSolvableLevel,
         glgIsSolvable,
+        glgSolve,
         glgIsWinState,
         glgCanPour,
         glgApplyPour,

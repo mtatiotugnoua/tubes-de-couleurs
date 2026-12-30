@@ -1016,27 +1016,47 @@ function tryAutoComplete() {
     const remaining = tubes.filter(t => t.length > 0 && !isComplete(t)).length;
     if (remaining > 2) return;
 
-    // Cherche un coup valide et le joue automatiquement
-    for (let f = 0; f < tubes.length; f++) {
-        for (let t = 0; t < tubes.length; t++) {
-            if (!canPour(f, t)) continue;
-            const from = f, to = t;
-            setTimeout(() => {
-                if (isAnimating) return;
-                animatePour(from, to, () => {
-                    pour(from, to);
-                    moveCount++;
-                    updateUI();
-                    renderTubes();
-                    if (checkWin()) setTimeout(showWin, 400);
-                    else tryAutoComplete();
-                });
-            }, 1100);
-            return;
-        }
+    // On calcule une VRAIE solution depuis l'état courant, puis on la joue
+    // coup par coup. Garantit la convergence vers la victoire et élimine le
+    // risque d'oscillation de l'ancienne boucle « premier coup valide ».
+    const solution = glgSolve(tubes, currentCapacity);
+    if (!solution || solution.length === 0) {
+        if (!checkWin()) showDeadlockBanner();
+        return;
     }
-    // Aucun coup automatique possible → informer l'enfant
-    showDeadlockBanner();
+    playSolutionStep(solution, 0);
+}
+
+function playSolutionStep(solution, index) {
+    if (index >= solution.length) {
+        if (checkWin()) setTimeout(showWin, 400);
+        return;
+    }
+    // Si une animation est en cours, on attend un court instant.
+    if (isAnimating) {
+        setTimeout(() => playSolutionStep(solution, index), 120);
+        return;
+    }
+    const { from, to } = solution[index];
+    // Garde-fou : si le coup prévu n'est plus légal, on s'arrête proprement.
+    if (!canPour(from, to)) {
+        if (checkWin()) setTimeout(showWin, 400);
+        else showDeadlockBanner();
+        return;
+    }
+    setTimeout(() => {
+        if (isAnimating) { playSolutionStep(solution, index); return; }
+        animatePour(from, to, () => {
+            pour(from, to);
+            moveCount++;
+            updateUI();
+            renderTubes();
+            playSound('baby');
+            miniConfetti(to);
+            if (checkWin()) setTimeout(showWin, 400);
+            else playSolutionStep(solution, index + 1);
+        });
+    }, 1000);
 }
 
 // ─────────────────────────────────────────────────────────────────

@@ -8,6 +8,8 @@
 const {
     generateSolvableLevel,
     glgIsSolvable,
+    glgSolve,
+    glgApplyPour,
     glgIsWinState,
 } = require('../level-generator.js');
 
@@ -94,6 +96,32 @@ function assert(cond, msg) {
     const dt = Date.now() - t0;
     console.log(`\n   ${totalGenerated} niveaux générés+vérifiés en ${dt} ms ` +
         `(≈ ${(dt / totalGenerated).toFixed(2)} ms/niveau, pire cas ${worstMs} ms)`);
+})();
+
+// ── 3. La solution renvoyée mène réellement à la victoire ──────────
+(function solutionLeadsToWin() {
+    console.log('\n3) Solveur avec chemin — la solution gagne vraiment');
+    const PER_LEVEL = 40;
+    let checked = 0, maxLen = 0;
+    LEVELS.forEach((lvl, idx) => {
+        let levelFail = 0;
+        for (let s = 0; s < PER_LEVEL; s++) {
+            const tubes = generateSolvableLevel(lvl.numColors, lvl.numEmpty, lvl.capacity);
+            const solution = glgSolve(tubes, lvl.capacity);
+            if (!solution) { levelFail++; continue; }
+            maxLen = Math.max(maxLen, solution.length);
+            // Rejoue la solution sur une copie et vérifie la victoire finale.
+            const state = tubes.map(t => t.slice());
+            for (const { from, to } of solution) glgApplyPour(state, from, to, lvl.capacity);
+            if (!glgIsWinState(state, lvl.capacity)) levelFail++;
+            checked++;
+        }
+        if (levelFail > 0) {
+            failures++;
+            console.error(`   ✗ Niveau ${idx + 1} : ${levelFail}/${PER_LEVEL} solutions n'aboutissent pas`);
+        }
+    });
+    console.log(`   ✓ ${checked} solutions rejouées → victoire (coups max : ${maxLen})`);
 })();
 
 // ── Bilan ──────────────────────────────────────────────────────────
