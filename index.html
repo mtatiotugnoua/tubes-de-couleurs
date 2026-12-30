@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="learning-coach.css">
     <link rel="stylesheet" href="challenges.css">
     <link rel="stylesheet" href="treasures.css">
+    <link rel="stylesheet" href="settings.css">
 
     <!-- ===== PWA ===== -->
     <link rel="manifest" href="./manifest.json">
@@ -101,6 +102,28 @@
     </section>
 </div>
 
+<!-- ── RÉGLAGES ─────────────────────────────────────────────── -->
+<div class="settings-overlay" id="settingsOverlay" aria-hidden="true">
+    <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <button class="settings-close" id="closeSettings" type="button" aria-label="Fermer les réglages">✕</button>
+        <div class="settings-heading">⚙️</div>
+        <h2 id="settingsTitle">Réglages</h2>
+        <p class="settings-intro">Personnalise ton expérience de jeu.</p>
+        <label class="setting-row">
+            <span class="setting-text"><strong>🔊 Sons</strong><small>Effets sonores du jeu</small></span>
+            <input type="checkbox" id="setSound" class="setting-switch" checked>
+        </label>
+        <label class="setting-row">
+            <span class="setting-text"><strong>✨ Animations</strong><small>Confettis et effets animés (mode calme si désactivé)</small></span>
+            <input type="checkbox" id="setAnim" class="setting-switch" checked>
+        </label>
+        <label class="setting-row">
+            <span class="setting-text"><strong>🔆 Contraste élevé</strong><small>Texte et contours plus lisibles</small></span>
+            <input type="checkbox" id="setContrast" class="setting-switch">
+        </label>
+    </section>
+</div>
+
 <!-- ── ESPACE PARENTS ───────────────────────────────────────── -->
 <div class="parent-overlay" id="parentOverlay" aria-hidden="true">
     <section class="parent-panel" role="dialog" aria-modal="true" aria-labelledby="parentTitle">
@@ -174,6 +197,7 @@
         <button class="btn-level btn-map-open" id="openLevelMap" aria-label="Ouvrir la carte des niveaux" title="Carte des niveaux">🗺️</button>
         <button class="btn-level btn-parent-open" id="openParentDashboard" aria-label="Espace parents" title="Espace parents">👨‍👩‍👧</button>
         <button class="btn-level btn-treasure-open" id="openTreasures" aria-label="Mes trésors" title="Mes trésors">🧰</button>
+        <button class="btn-level btn-settings-open" id="openSettings" aria-label="Réglages" title="Réglages">⚙️</button>
         <span class="move-counter" id="moveCounterEl">
             Coups : <strong id="moveCount">0</strong>
         </span>
