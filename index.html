@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="achievements.css">
     <link rel="stylesheet" href="learning-coach.css">
     <link rel="stylesheet" href="challenges.css">
+    <link rel="stylesheet" href="treasures.css">
 
     <!-- ===== PWA ===== -->
     <link rel="manifest" href="./manifest.json">
@@ -70,6 +71,18 @@
         <p class="level-map-progress" id="levelMapProgress" aria-live="polite"></p>
         <div class="level-map-grid" id="levelMapGrid"></div>
         <p class="level-map-legend">⭐ Niveau terminé · 🔒 À découvrir</p>
+    </section>
+</div>
+
+<!-- ── COLLECTION DE TRÉSORS ────────────────────────────────────── -->
+<div class="treasure-overlay" id="treasureOverlay" aria-hidden="true">
+    <section class="treasure-panel" role="dialog" aria-modal="true" aria-labelledby="treasureTitle">
+        <button class="treasure-close" id="closeTreasures" type="button" aria-label="Fermer la collection">✕</button>
+        <div class="treasure-heading">🧰</div>
+        <h2 id="treasureTitle">Mes trésors</h2>
+        <p class="treasure-intro">Termine les niveaux pour découvrir le trésor caché de chaque étape !</p>
+        <p class="treasure-progress" id="treasureProgress" aria-live="polite"></p>
+        <div class="treasure-grid" id="treasureGrid"></div>
     </section>
 </div>
 
@@ -158,6 +171,7 @@
         <button class="btn-level" id="nextLevel" aria-label="Niveau suivant">▶</button>
         <button class="btn-level btn-map-open" id="openLevelMap" aria-label="Ouvrir la carte des niveaux" title="Carte des niveaux">🗺️</button>
         <button class="btn-level btn-parent-open" id="openParentDashboard" aria-label="Espace parents" title="Espace parents">👨‍👩‍👧</button>
+        <button class="btn-level btn-treasure-open" id="openTreasures" aria-label="Mes trésors" title="Mes trésors">🧰</button>
         <span class="move-counter" id="moveCounterEl">
             Coups : <strong id="moveCount">0</strong>
         </span>
@@ -224,6 +238,7 @@
         </p>
         <p class="win-chrono" id="winChrono"></p>
         <p class="new-record" id="newRecord" style="display:none">🏅 Nouveau record !</p>
+        <p class="win-treasure" id="winTreasure" style="display:none"></p>
         <button class="btn-restart" id="winRestartBtn">🎮 Rejouer</button>
         <button class="btn-restart btn-next" id="winNextBtn">Niveau suivant ▶</button>
     </div>
